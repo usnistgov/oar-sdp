@@ -42,4 +42,31 @@ describe("AboutComponent", () => {
   it("should create", () => {
     expect(component).toBeTruthy();
   });
+
+  it("links the Home breadcrumb by route and leaves the current page unlinked", () => {
+    expect(component.breadcrumbItems).toEqual([
+      { label: "Home", routerLink: "/" },
+      { label: "About" },
+    ]);
+  });
+
+  it("shows the CoreTrustSeal logo linked to the certification record", () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const logoLink = el.querySelector(".about-cts-logo") as HTMLAnchorElement;
+    expect(logoLink.getAttribute("href")).toBe("https://doi.org/10.34894/ERZ3NF");
+    expect(logoLink.querySelector("img")?.getAttribute("src")).toContain("core-trust-seal-logo.png");
+  });
+
+  it("shows the certification period", () => {
+    expect(fixture.nativeElement.querySelector(".about-cts-facts").textContent).toContain(
+      "May 20, 2025 to May 19, 2028"
+    );
+  });
+
+  it("keeps the support email and the policy and help links", () => {
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('a[href^="mailto:datasupport@nist.gov"]')).toBeTruthy();
+    expect(el.querySelector('a[routerLink="/policy"]')).toBeTruthy();
+    expect(el.querySelector('a[routerLink="/help"]')).toBeTruthy();
+  });
 });

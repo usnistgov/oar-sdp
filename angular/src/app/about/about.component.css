@@ -1,47 +1,136 @@
-/* Ensure grid columns stretch to fill available space */
-.container {
+/*
+ * About page. The shared page layout (title, breadcrumb, intro, buttons, cards) comes from
+ * shared/info-page/info-page.css; this file only holds the CoreTrustSeal panel.
+ */
+
+.about-cts {
+  position: relative;
+  margin-bottom: 2.25rem;
+  padding: 2rem 2.25rem;
+  background: linear-gradient(135deg, var(--science-theme-background-light) 0%, #eef7fb 100%);
+  border: 1px solid var(--science-theme-background-light2);
+  border-radius: 16px;
+  overflow: hidden;
+}
+/* Green accent bar along the left edge. */
+.about-cts::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--nist-green-default);
+}
+/* Text on the left; the logo on the right, as tall as the text (sized in the component). */
+.about-cts-top {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  gap: 2rem;
+}
+.about-cts-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--info-muted);
+}
+.about-cts-text b {
+  color: var(--info-text);
+}
+.about-cts-logo {
+  flex: none;
+  display: block;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+}
+.about-cts-logo:hover {
+  transform: scale(1.04);
+}
+.about-cts-logo:focus-visible {
+  outline: 3px solid var(--nist-blue-default);
+  outline-offset: 4px;
+}
+.about-cts-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* The PNG has transparent padding (the seal fills about 79% of its height), so scale it up to
+     make the visible seal as tall as the text beside it. */
+  transform: scale(1.27);
+}
+
+.about-cts-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.about-verified {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  fill: var(--nist-green-default);
+}
+
+.about-cts-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin: 1.75rem 0 1.5rem;
+}
+.about-cts-facts > div {
+  padding: 0.9rem 1rem;
+  background: white;
+  border: 1px solid var(--info-line);
+  border-radius: 12px;
+}
+.about-cts-facts dt {
+  margin-bottom: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--nist-green-default);
+}
+.about-cts-facts dd {
+  margin: 0;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--info-text);
+}
+.about-cts-links {
+  display: flex;
   flex-wrap: wrap;
-  margin-left: 3em;
-  margin-right: 2em;
+  gap: 0.75rem;
 }
 
-::ng-deep .p-panel-header {
-  background-color: black;
-  border-color: black;
-  color: #ffffff;
-  display: flex;
-  justify-content: space-between;
+/* Tablets: stack the facts. */
+@media (max-width: 900px) {
+  .about-cts-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-::ng-deep .p-panel-header a {
-  color: #ffffff;
+/* Phones: the logo on top at a fixed size, tighter padding. */
+@media (max-width: 640px) {
+  .about-cts {
+    padding: 1.5rem 1.25rem;
+  }
+  .about-cts-top {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .about-cts-logo {
+    width: 96px;
+    height: 96px;
+  }
 }
 
-::ng-deep .p-panel-content {
-  border-color: black;
-  background-color: #ffffff;
-  color: black;
-}
-
-.anchor-button {
-  border: 1px solid white; /* Set border color to black */
-  color: white; /* Set text color to black */
-  text-decoration: none; /* Remove underline */
-  margin-right: 10px;
-  text-align: left;
-  background-color: black; /* Set background color */
-  cursor: default;
-}
-
-::ng-deep .p-breadcrumb {
-  background-color: black;
-  border-color: white;
-  color: white;
-  cursor: pointer;
-}
-
-::host ::ng-deep .p-image-action {
-  flex: 0 0 20%;
+@media (prefers-reduced-motion: reduce) {
+  .about-cts-logo {
+    transition: none;
+  }
+  .about-cts-logo:hover {
+    transform: none;
+  }
 }

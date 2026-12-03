@@ -1,0 +1,251 @@
+/*
+ * Shared layout for the SDP information pages (About, Policy). A component lists this file first in
+ * its styleUrls and adds its own rules after it. Rules use :host ::ng-deep only for PrimeNG parts,
+ * so nothing leaks past the page that includes them.
+ */
+.info-page {
+  /* NIST colors. src/styles.css declares these too, but it is not in the build (angular.json loads
+     src/styles/main.css), so the page sets the ones it uses itself. */
+  --science-theme-background-light: #f5fbfd;
+  --science-theme-background-light2: #e3f7fd;
+  --nist-green-default: #257a2d;
+  --nist-blue-default: #12659c;
+  --nist-blue-dark: #0c4870;
+  --nist-blue-light: #197dc0;
+  --info-line: #dfe5ec;
+  --info-text: #1d2530;
+  --info-muted: #4f5b69;
+  --info-heading: #0b1118;
+  /* Same curve the site header uses where the black bar meets the gov banner, scaled to a card. */
+  --info-curve: 22px;
+
+  background-color: white;
+  margin: 0 -0.5em;
+  padding: 2.25rem 2rem 3rem;
+  color: var(--info-text);
+  line-height: 1.65;
+}
+
+/* Every section shares one readable column. */
+.info-section {
+  max-width: 1080px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Breadcrumb above the page title, as plain text. Only real links look clickable; the last crumb
+   (this page) is muted. */
+:host ::ng-deep .p-breadcrumb {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-size: 0.85rem;
+  overflow-x: auto;
+}
+:host ::ng-deep .p-breadcrumb .p-menuitem-separator {
+  margin: 0 0.45rem;
+  color: #8a94a1;
+  font-size: 0.7rem;
+}
+:host ::ng-deep .p-breadcrumb .p-menuitem-link {
+  padding: 0;
+  cursor: default;
+  box-shadow: none;
+}
+:host ::ng-deep .p-breadcrumb .p-menuitem-text {
+  color: var(--info-muted);
+}
+:host ::ng-deep .p-breadcrumb a.p-menuitem-link[href] {
+  cursor: pointer;
+  border-radius: 4px;
+}
+:host ::ng-deep .p-breadcrumb a.p-menuitem-link[href] .p-menuitem-text {
+  color: var(--nist-blue-default);
+  text-decoration: underline;
+  text-decoration-color: rgba(18, 101, 156, 0.35);
+  text-underline-offset: 3px;
+}
+:host ::ng-deep .p-breadcrumb a.p-menuitem-link[href]:hover .p-menuitem-text {
+  color: var(--nist-blue-dark);
+  text-decoration-color: currentColor;
+}
+:host ::ng-deep .p-breadcrumb a.p-menuitem-link[href]:focus-visible {
+  outline: 2px solid var(--nist-blue-default);
+  outline-offset: 2px;
+}
+
+/* Page title */
+.info-title {
+  margin: 0.75rem 0 2rem;
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--info-heading);
+}
+
+/* Intro block under the title, closed off by a divider. */
+.info-intro {
+  margin-bottom: 2.25rem;
+  padding-bottom: 2.25rem;
+  border-bottom: 1px solid var(--info-line);
+}
+.info-lead {
+  max-width: 62rem;
+  font-size: 1.15rem;
+  line-height: 1.6;
+  color: var(--info-text);
+}
+
+/* Text pieces */
+.info-eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--nist-green-default);
+}
+.info-heading {
+  margin: 0 0 0.75rem;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--info-heading);
+}
+.info-page p {
+  margin: 0 0 0.85rem;
+}
+.info-page p:last-child {
+  margin-bottom: 0;
+}
+.info-page a {
+  color: var(--nist-blue-default);
+  text-underline-offset: 3px;
+}
+.info-page a:hover {
+  color: var(--nist-blue-dark);
+}
+
+/* Link buttons */
+.info-page a.info-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.15rem;
+  border: 1px solid var(--nist-blue-default);
+  border-radius: 999px;
+  background: var(--nist-blue-default);
+  color: white;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+.info-page a.info-button:hover {
+  background: var(--nist-blue-dark);
+  border-color: var(--nist-blue-dark);
+  color: white;
+  transform: translateY(-1px);
+}
+.info-page a.info-button .pi {
+  font-size: 0.8rem;
+  line-height: 1;
+  /* The glyph sits high in its box; drop it to the optical middle of the mixed-case label. */
+  transform: translateY(1px);
+}
+.info-page a.info-button-outline {
+  background: white;
+  color: var(--nist-blue-default);
+}
+.info-page a.info-button-outline:hover {
+  background: var(--science-theme-background-light2);
+  color: var(--nist-blue-dark);
+}
+
+/* Cards. A black title strip, then the white content curving up into it, the same split as the
+   site header where the black bar meets the gov banner. */
+.info-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.info-card {
+  display: flex;
+  flex-direction: column;
+  background: black;
+  border: 1px solid black;
+  border-radius: var(--info-curve);
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.info-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(11, 17, 24, 0.14);
+}
+.info-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.95rem 1.35rem 1rem;
+  color: white;
+}
+.info-card-head h2,
+.info-card-head h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: white;
+}
+.info-card-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  color: white;
+}
+.info-card-icon .pi {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.info-card-body {
+  flex: 1 1 auto;
+  padding: 1.35rem 1.35rem 1.45rem;
+  background: white;
+  border-radius: var(--info-curve) var(--info-curve) 0 0;
+  color: var(--info-muted);
+}
+
+/* Phones: one column, tighter padding, smaller headings. */
+@media (max-width: 640px) {
+  .info-page {
+    margin: 0;
+    padding: 1.25rem 1rem 2rem;
+    --info-curve: 18px;
+  }
+  .info-title {
+    margin-bottom: 1.4rem;
+    font-size: 1.6rem;
+  }
+  .info-heading {
+    font-size: 1.3rem;
+  }
+  .info-lead {
+    font-size: 1.05rem;
+  }
+  .info-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .info-card,
+  .info-page a.info-button {
+    transition: none;
+  }
+  .info-card:hover,
+  .info-page a.info-button:hover {
+    transform: none;
+  }
+}
