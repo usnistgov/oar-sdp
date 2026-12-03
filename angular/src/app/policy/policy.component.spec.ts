@@ -42,4 +42,17 @@ describe("PolicyComponent", () => {
   it("should create", () => {
     expect(component).toBeTruthy();
   });
+
+  it("links the Home breadcrumb by route and leaves the current page unlinked", () => {
+    expect(component.breadcrumbItems).toEqual([
+      { label: "Home", routerLink: "/" },
+      { label: "Policy" },
+    ]);
+  });
+
+  it("keeps the public data catalog link", () => {
+    expect(
+      fixture.nativeElement.querySelector('a[href="https://www.nist.gov/sites/default/files/data.json"]')
+    ).toBeTruthy();
+  });
 });
