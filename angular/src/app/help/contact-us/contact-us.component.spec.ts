@@ -10,6 +10,7 @@ import {
   withInterceptorsFromDi,
 } from "@angular/common/http";
 import { CUSTOM_ELEMENTS_SCHEMA } from "@angular/core";
+import { Clipboard } from "@angular/cdk/clipboard";
 
 describe("ContactUsComponent", () => {
   let component: ContactUsComponent;
@@ -45,12 +46,26 @@ describe("ContactUsComponent", () => {
   it("links the Home breadcrumb by route and leaves the current page unlinked", () => {
     expect(component.breadcrumbItems).toEqual([
       { label: "Home", routerLink: "/" },
-      { label: "Contact Us" },
+      { label: "Help" },
     ]);
   });
 
   it("keeps the support email link", () => {
     const link = fixture.nativeElement.querySelector('a[href^="mailto:datasupport@nist.gov"]');
     expect(link?.textContent).toContain("datasupport@nist.gov");
+  });
+
+  it("copies the support email and shows a check for a moment", () => {
+    jest.useFakeTimers();
+    const clipboard = TestBed.inject(Clipboard);
+    const copy = jest.spyOn(clipboard, "copy").mockReturnValue(true);
+
+    component.copyEmail();
+    expect(copy).toHaveBeenCalledWith("datasupport@nist.gov");
+    expect(component.copied).toBe(true);
+
+    jest.advanceTimersByTime(2000);
+    expect(component.copied).toBe(false);
+    jest.useRealTimers();
   });
 });

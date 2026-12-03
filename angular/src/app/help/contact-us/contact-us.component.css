@@ -8,6 +8,41 @@
   margin-bottom: 1.75rem;
 }
 
+/* The support address as the main action, with a copy button beside it. */
+.help-email {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+.help-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border: 1px solid var(--nist-blue-default);
+  border-radius: 999px;
+  background: white;
+  color: var(--nist-blue-default);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.help-copy:hover {
+  background: var(--science-theme-background-light2);
+  color: var(--nist-blue-dark);
+}
+.help-copy:focus-visible {
+  outline: 2px solid var(--nist-blue-default);
+  outline-offset: 2px;
+}
+.help-copy .pi {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
 /* Sign-off under the cards. */
 .info-page .help-signoff {
   margin-top: 2rem;

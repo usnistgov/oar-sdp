@@ -13,11 +13,20 @@
         <h2 id="help-questions-title">Comments or questions</h2>
       </div>
       <div class="info-card-body">
-        <p>
-          For comments or questions, please contact the support team at
-          <a href="mailto:datasupport@nist.gov?Subject=SDP"
-             (click)="gaService.gaTrackEvent('Email', $event, 'Comments or questions')">datasupport&#64;nist.gov</a>.
-        </p>
+        <p>For comments or questions, please contact the support team at</p>
+        <div class="help-email">
+          <a class="info-button" href="mailto:datasupport@nist.gov?Subject=SDP"
+             (click)="gaService.gaTrackEvent('Email', $event, 'Comments or questions')">
+            <i class="pi pi-envelope" aria-hidden="true"></i>
+            datasupport&#64;nist.gov
+          </a>
+          <button type="button" class="help-copy" (click)="copyEmail()"
+                  [attr.aria-label]="copied ? 'Email address copied' : 'Copy email address'"
+                  [title]="copied ? 'Copied' : 'Copy email address'">
+            <i class="pi" [class.pi-copy]="!copied" [class.pi-check]="copied" aria-hidden="true"></i>
+          </button>
+          <span class="info-sr-only" aria-live="polite">{{ copied ? "Email address copied" : "" }}</span>
+        </div>
       </div>
     </section>
 
