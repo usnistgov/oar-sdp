@@ -41,4 +41,16 @@ describe("ContactUsComponent", () => {
   it("should create", () => {
     expect(component).toBeTruthy();
   });
+
+  it("links the Home breadcrumb by route and leaves the current page unlinked", () => {
+    expect(component.breadcrumbItems).toEqual([
+      { label: "Home", routerLink: "/" },
+      { label: "Contact Us" },
+    ]);
+  });
+
+  it("keeps the support email link", () => {
+    const link = fixture.nativeElement.querySelector('a[href^="mailto:datasupport@nist.gov"]');
+    expect(link?.textContent).toContain("datasupport@nist.gov");
+  });
 });

@@ -1,24 +1,25 @@
-import { Component, OnInit, ElementRef, Renderer2 } from "@angular/core";
+import { Component, OnInit } from "@angular/core";
+import { MenuItem } from "primeng/api";
 import { GoogleAnalyticsService } from "../../shared/ga-service/google-analytics.service";
-import { AppConfig, Config } from "../../shared/config-service/config.service";
-import { CommonService } from "../../shared/common/common.service";
 
+/**
+ * Help page (served at /help and /contactus): how to reach the support team.
+ */
 @Component({
   selector: "app-contact-us",
   templateUrl: "./contact-us.component.html",
-  styleUrls: ["./contact-us.component.css"],
+  styleUrls: ["../../shared/info-page/info-page.css", "./contact-us.component.css"],
 })
 export class ContactUsComponent implements OnInit {
-  breadcrumbItems: any[];
+  breadcrumbItems: MenuItem[];
 
-  constructor(
-    public commonService: CommonService,
-    public gaService: GoogleAnalyticsService
-  ) {}
+  constructor(public gaService: GoogleAnalyticsService) {}
 
   ngOnInit() {
     this.breadcrumbItems = [
-      { label: "Home", command: () => this.commonService.goHome() },
+      // A real router link (not a click command), so it has an href: a pointer cursor, open in new
+      // tab, and a link for screen readers. The last crumb is the current page and is not a link.
+      { label: "Home", routerLink: "/" },
       { label: "Contact Us" },
     ];
   }

@@ -1,50 +1,45 @@
-<div
-  style="
-    background-color: white;
-    margin-left: -0.5em;
-    margin-right: -0.5em;
-    padding: 2em;
-  "
->
-  <p-panel>
-    <!-- Header with icon and title -->
-    <ng-template pTemplate="header" class="header-container">
-      <span class="anchor-button" pButton size="small">
-        <i
-          class="faa faa-question faa-lg icon-padding"
-          style="margin-right: 10px"
-        ></i>
-        <label id="title">Help</label>
-      </span>
-    </ng-template>
+<div class="info-page">
+  <!-- Page heading -->
+  <header class="info-section help-header">
+    <p-breadcrumb [model]="breadcrumbItems"></p-breadcrumb>
+    <h1 class="info-title">Help</h1>
+  </header>
 
-    <!-- Breadcrumb navigation -->
-    <ng-template pTemplate="icons">
-      <p-breadcrumb [model]="breadcrumbItems"></p-breadcrumb>
-    </ng-template>
-
-    <!-- Main content -->
-    <div class="result-details" style="padding-top: 1em">
-      <div class="content text-body" style="flex: 1">
+  <!-- Contact options -->
+  <div class="info-section info-cards">
+    <section class="info-card" aria-labelledby="help-questions-title">
+      <div class="info-card-head">
+        <span class="info-card-icon" aria-hidden="true"><i class="pi pi-envelope"></i></span>
+        <h2 id="help-questions-title">Comments or questions</h2>
+      </div>
+      <div class="info-card-body">
         <p>
           For comments or questions, please contact the support team at
-          <a
-            href="mailto:datasupport@nist.gov?Subject=SDP"
-            (click)="
-              gaService.gaTrackEvent('Email', $event, 'Comments or questions')
-            "
-            >datasupport&#64;nist.gov</a
-          >.
-        </p>
-        <p>
-          For NIST internal data publication issues, please use the ITAC service
-          portal for assistance.
-        </p>
-        <p>
-          Thank you,<br />
-          NIST Public Data Repository
+          <a href="mailto:datasupport@nist.gov?Subject=SDP"
+             (click)="gaService.gaTrackEvent('Email', $event, 'Comments or questions')">datasupport&#64;nist.gov</a>.
         </p>
       </div>
-    </div>
-  </p-panel>
+    </section>
+
+    <section class="info-card" aria-labelledby="help-internal-title">
+      <div class="info-card-head">
+        <span class="info-card-icon" aria-hidden="true"><i class="pi pi-building"></i></span>
+        <h2 id="help-internal-title">NIST internal data publication</h2>
+      </div>
+      <div class="info-card-body">
+        <p>
+          For NIST internal data publication issues, please use the ITAC service portal for
+          assistance.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Sign-off -->
+  <div class="info-section">
+    <p class="help-signoff">
+      Thank you,<br />
+      NIST Public Data Repository
+    </p>
+  </div>
 </div>
