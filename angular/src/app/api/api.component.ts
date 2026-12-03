@@ -1,37 +1,25 @@
-import { Component } from "@angular/core";
-import { AppConfig, Config } from "../shared/config-service/config.service";
-import { CommonService } from "../shared/common/common.service";
+import { Component, OnInit } from "@angular/core";
+import { MenuItem } from "primeng/api";
 import { GoogleAnalyticsService } from "../shared/ga-service/google-analytics.service";
 
 /**
- * This class represents the lazy loaded AboutComponent.
+ * APIs for developers page: what the Data Discovery API offers and a link to it.
  */
 @Component({
   selector: "sdp-api",
   templateUrl: "api.component.html",
-  styleUrls: ["api.component.css"],
+  styleUrls: ["../shared/info-page/info-page.css", "api.component.css"],
 })
-export class ApiComponent {
-  RestAPIURL: any;
-  imageURL: string;
-  breadcrumbItems: any[];
+export class ApiComponent implements OnInit {
+  breadcrumbItems: MenuItem[];
 
-  /**
-   * Create an instance of services for Home
-   */
-  constructor(
-    private appConfig: AppConfig,
-    public commonService: CommonService,
-    public gaService: GoogleAnalyticsService
-  ) {}
+  constructor(public gaService: GoogleAnalyticsService) {}
 
   ngOnInit() {
-    this.appConfig.getConfig().subscribe((conf) => {
-      this.RestAPIURL = conf.RMMAPI;
-      this.imageURL = conf.SDPAPI + "assets/images/sdp-background.jpg";
-    });
     this.breadcrumbItems = [
-      { label: "Home", command: () => this.commonService.goHome() },
+      // A real router link (not a click command), so it has an href: a pointer cursor, open in new
+      // tab, and a link for screen readers. The last crumb is the current page and is not a link.
+      { label: "Home", routerLink: "/" },
       { label: "API" },
     ];
   }

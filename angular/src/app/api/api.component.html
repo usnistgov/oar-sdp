@@ -1,58 +1,33 @@
-<div
-  style="
-    background-color: white;
-    margin-left: -0.5em;
-    margin-right: -0.5em;
-    padding: 2em;
-  "
->
-  <p-panel>
-    <!-- Header with icon and title -->
-    <ng-template pTemplate="header" class="header-container">
-      <a target="_blank" pButton size="small" class="anchor-button" icon="">
-        <i
-          class="faa faa-cogs faa-lg icon-padding"
-          style="margin-right: 10px"
-        ></i>
-        <label id="title">APIs for developers</label>
+<div class="info-page">
+  <!-- Page heading and intro -->
+  <header class="info-section info-intro">
+    <p-breadcrumb [model]="breadcrumbItems"></p-breadcrumb>
+    <h1 class="info-title">APIs for developers</h1>
+
+    <p class="info-lead">
+      This NIST Data Discovery web portal hosts access to a RestFul web service public API,
+      Application Programming Interface. This API provides our developer community the capability
+      to dynamically query the underlying data resource catalog, a collection of key NIST research
+      dataset descriptions (metadata).
+    </p>
+
+    <div class="api-actions">
+      <a class="info-button" href="/rmm" target="_blank" rel="noopener"
+         (click)="gaService.gaTrackEvent('outbound', $event)">
+        Explore Data Discovery API
+        <i class="pi pi-external-link" aria-hidden="true"></i>
       </a>
-    </ng-template>
-
-    <!-- Breadcrumb navigation -->
-    <ng-template pTemplate="icons">
-      <p-breadcrumb [model]="breadcrumbItems"></p-breadcrumb>
-    </ng-template>
-
-    <!-- Main content -->
-    <div class="result-details" style="padding-top: 1em">
-      <a
-        href="/rmm"
-        target="_blank"
-        rel="noopener"
-        (click)="gaService.gaTrackEvent('outbound', $event)"
-        pButton
-        icon="faa faa-external-link"
-        label="Explore Data Discovery API"
-        class="anchor-button"
-      >
-      </a>
-
-      <p>
-        This NIST Data Discovery web portal hosts access to a RestFul web
-        service public API, Application Programming Interface. This API provides
-        our developer community the capability to dynamically query the
-        underlying data resource catalog, a collection of key NIST research
-        dataset descriptions (metadata).
-      </p>
-
-      <p style="margin-top: 1em">
-        The search API returns JSON open-standard format data objects containing
-        high-level resource information and scientific domain-specific metadata
-        representations. We are in the process of extending these results as our
-        data holdings increase in NIST’s Public Data Repository system to
-        further capabilities in scientific data discovery and mining of NIST
-        research public data sets.
-      </p>
     </div>
-  </p-panel>
+  </header>
+
+  <!-- What the API returns -->
+  <section class="info-section">
+    <p class="info-lead">
+      The search API returns JSON open-standard format data objects containing high-level resource
+      information and scientific domain-specific metadata representations. We are in the process of
+      extending these results as our data holdings increase in NIST's Public Data Repository system
+      to further capabilities in scientific data discovery and mining of NIST research public data
+      sets.
+    </p>
+  </section>
 </div>

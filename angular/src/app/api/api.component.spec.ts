@@ -39,4 +39,17 @@ describe("ApiComponent", () => {
   it("should create", () => {
     expect(component).toBeTruthy();
   });
+
+  it("links the Home breadcrumb by route and leaves the current page unlinked", () => {
+    expect(component.breadcrumbItems).toEqual([
+      { label: "Home", routerLink: "/" },
+      { label: "API" },
+    ]);
+  });
+
+  it("links to the Data Discovery API in a new tab", () => {
+    const link = fixture.nativeElement.querySelector('a[href="/rmm"]');
+    expect(link?.textContent).toContain("Explore Data Discovery API");
+    expect(link?.getAttribute("target")).toBe("_blank");
+  });
 });
