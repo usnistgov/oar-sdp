@@ -81,7 +81,12 @@ enableProdMode();
     ],
     exports: [AutoCompleteModule],
     bootstrap: [AppComponent],
-    schemas: [CUSTOM_ELEMENTS_SCHEMA], imports: [RouterModule.forRoot(routes, { useHash: true }),
+    schemas: [CUSTOM_ELEMENTS_SCHEMA], imports: [RouterModule.forRoot(routes, {
+            useHash: true,
+            // Open each new page at the top (the router keeps the old scroll position by default, so a
+            // link low on one page opened the next page half scrolled). Back and forward restore it.
+            scrollPositionRestoration: "enabled",
+        }),
         BrowserModule,
         GovBannerComponent,
         TreeModule,
