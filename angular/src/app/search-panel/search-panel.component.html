@@ -143,19 +143,40 @@
         </span>
       </div>
 
-      <div class="ai-banner" *ngIf="aiMode" role="status">
+      <div class="ai-banner" *ngIf="aiMode && homePage" role="status">
         <div class="ai-banner__body">
           <strong>SI search is on.</strong>
-          <span>Describe what you're looking for in plain English.</span>
-          <button
-            type="button"
-            class="ai-banner__example"
-            title="Use this example"
-            (click)="setSearchValue(aiPlaceHolderText[0])"
+          <span *ngIf="aiFallbackMessage">{{ aiFallbackMessage }}</span>
+          <span
+            class="ai-banner__chips"
+            *ngIf="!aiFallbackMessage && aiInterpretation.length"
           >
-            <span class="ai-banner__example-label">Try</span>
-            <em>{{ aiPlaceHolderText[0] }}</em>
-          </button>
+            <span
+              class="ai-chip"
+              [class.ai-chip--overridden]="item.overridden"
+              [attr.title]="
+                item.overridden
+                  ? 'Replaced by the filter you selected'
+                  : null
+              "
+              *ngFor="let item of aiInterpretation"
+            >
+              <span class="ai-chip__key">{{ item.label }}</span
+              >{{ item.value }}
+            </span>
+          </span>
+          <ng-container *ngIf="!aiFallbackMessage && !aiInterpretation.length">
+            <span>Describe what you're looking for in plain English.</span>
+            <button
+              type="button"
+              class="ai-banner__example"
+              title="Use this example"
+              (click)="setSearchValue(aiPlaceHolderText[0])"
+            >
+              <span class="ai-banner__example-label">Try</span>
+              <em>{{ aiPlaceHolderText[0] }}</em>
+            </button>
+          </ng-container>
         </div>
         <button type="button" class="ai-banner__off" (click)="toggleAiMode()">
           Turn off
@@ -168,7 +189,91 @@
         [innerHTML]="queryStringErrorMessage"
       ></div>
 
-      <sdp-search-tips (exampleSelected)="useTipExample($event)"></sdp-search-tips>
+      <div class="search-subbar" [class.search-subbar--compact]="!homePage">
+        <!-- Compact SI strip (results page): one slim line with the
+             interpretation, expandable for the full explanation. -->
+        <div
+          class="ai-strip"
+          *ngIf="aiMode && !homePage"
+          role="status"
+          (keydown.escape)="aiDetailsOpen = false"
+        >
+          <button
+            type="button"
+            class="ai-strip__toggle"
+            aria-haspopup="true"
+            [attr.aria-expanded]="aiDetailsOpen"
+            title="SI search details"
+            (click)="aiDetailsOpen = !aiDetailsOpen"
+          >
+            <svg
+              class="ai-icon"
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              aria-hidden="true"
+            >
+              <path
+                fill="currentColor"
+                d="M9.5 3l1.7 4.8L16 9.5l-4.8 1.7L9.5 16l-1.7-4.8L3 9.5l4.8-1.7L9.5 3zm8 8l1 2.9 2.9 1-2.9 1-1 2.9-1-2.9-2.9-1 2.9-1 1-2.9zM17 2l.7 1.8L19.5 4.5l-1.8.7L17 7l-.7-1.8-1.8-.7 1.8-.7L17 2z"
+              />
+            </svg>
+            <span>SI on</span>
+            <span class="ai-strip__chevron" [class.is-open]="aiDetailsOpen"
+              >&#9662;</span
+            >
+          </button>
+          <span class="ai-strip__msg" *ngIf="aiFallbackMessage">{{
+            aiFallbackMessage
+          }}</span>
+          <span
+            class="ai-banner__chips"
+            *ngIf="!aiFallbackMessage && aiInterpretation.length"
+          >
+            <span
+              class="ai-chip"
+              [class.ai-chip--overridden]="item.overridden"
+              [attr.title]="
+                item.overridden
+                  ? 'Replaced by the filter you selected'
+                  : null
+              "
+              *ngFor="let item of aiInterpretation"
+            >
+              <span class="ai-chip__key">{{ item.label }}</span
+              >{{ item.value }}
+            </span>
+          </span>
+
+          <div class="ai-strip__panel" *ngIf="aiDetailsOpen">
+            <p class="ai-strip__panel-text">
+              <strong>SI search is on.</strong>
+              Describe what you're looking for in plain English.
+            </p>
+            <button
+              type="button"
+              class="ai-banner__example"
+              title="Use this example"
+              (click)="aiDetailsOpen = false; setSearchValue(aiPlaceHolderText[0])"
+            >
+              <span class="ai-banner__example-label">Try</span>
+              <em>{{ aiPlaceHolderText[0] }}</em>
+            </button>
+            <button
+              type="button"
+              class="ai-banner__off"
+              (click)="toggleAiMode()"
+            >
+              Turn off SI search
+            </button>
+          </div>
+        </div>
+
+        <sdp-search-tips
+          [compact]="!homePage"
+          (exampleSelected)="useTipExample($event)"
+        ></sdp-search-tips>
+      </div>
     
       <!-- 
       <div class="p-d-flex p-jc-between" style="margin-top: 1em">

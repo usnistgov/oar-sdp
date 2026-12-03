@@ -13,6 +13,7 @@ import {
   withInterceptorsFromDi,
 } from "@angular/common/http";
 import { CUSTOM_ELEMENTS_SCHEMA } from "@angular/core";
+import { SEARCH_SERVICE } from "../shared/search-service";
 
 describe("SearchComponent", () => {
   let searchCompService: SearchComponent;
@@ -47,6 +48,19 @@ describe("SearchComponent", () => {
 
   it("should create", () => {
     expect(searchCompService).toBeTruthy();
+  });
+
+  it("starts without the filter and page a previous visit left in the shared service", () => {
+    const service: any = TestBed.inject(SEARCH_SERVICE as any);
+    service.setFilterString("topic.tag=Chemistry");
+    service.setCurrentPage(3);
+
+    const revisit = TestBed.createComponent(SearchComponent);
+    revisit.detectChanges();
+
+    expect(service.filterString.getValue()).toBe("NoFilter");
+    expect(service.currentPage.getValue()).toBe(1);
+    expect(revisit.componentInstance.activeFilterCount).toBe(0);
   });
 
   let searchResults = [

@@ -3,6 +3,7 @@ import {
   ElementRef,
   EventEmitter,
   HostListener,
+  Input,
   OnDestroy,
   Output,
   ViewChild,
@@ -35,6 +36,12 @@ interface FieldHint {
 export class SearchTipsComponent implements OnDestroy {
   /** Emits an example query when the user picks one, so the host can prefill the search box. */
   @Output() exampleSelected = new EventEmitter<string>();
+
+  /**
+   * Compact mode (results page): hides the rotating tip line and shows only
+   * the "Search tips" link that opens the full popup.
+   */
+  @Input() compact = false;
 
   // The first tip is always the quotes tip.
   readonly tips: SearchTip[] = [

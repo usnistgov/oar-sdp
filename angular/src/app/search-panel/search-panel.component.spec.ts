@@ -72,6 +72,8 @@ describe("SearchPanelComponent", () => {
     afterEach(() => component.searchQueryService.setAiMode(false));
 
     it("is off by default and toggles the glow class and banner", () => {
+      component.homePage = true;
+      fixture.detectChanges();
       const group = fixture.nativeElement.querySelector(".search-input-group");
       expect(component.aiMode).toBe(false);
       expect(group.classList).not.toContain("search-input-group--ai");
@@ -89,7 +91,29 @@ describe("SearchPanelComponent", () => {
       expect(fixture.nativeElement.querySelector(".ai-banner")).toBeNull();
     });
 
+    it("shows the compact SI strip instead of the banner on the results page", () => {
+      component.homePage = false;
+      component.toggleAiMode();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector(".ai-banner")).toBeNull();
+      const strip = fixture.nativeElement.querySelector(".ai-strip");
+      expect(strip).not.toBeNull();
+      expect(fixture.nativeElement.querySelector(".ai-strip__panel")).toBeNull();
+
+      strip.querySelector(".ai-strip__toggle").click();
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector(".ai-strip__panel")
+      ).not.toBeNull();
+
+      // Turning SI off from the dropdown removes the strip entirely
+      fixture.nativeElement.querySelector(".ai-banner__off").click();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector(".ai-strip")).toBeNull();
+    });
+
     it("prefills the search bar from the TRY example", () => {
+      component.homePage = true;
       component.toggleAiMode();
       fixture.detectChanges();
       fixture.nativeElement.querySelector(".ai-banner__example").click();

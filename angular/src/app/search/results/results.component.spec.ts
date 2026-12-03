@@ -17,6 +17,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ReadMoreKeywordsComponent } from '../search.readmorekeywords';
 import { ReadMoreDescriptionComponent } from '../search.readmoredescription';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { SEARCH_SERVICE } from '../../shared/search-service';
 
 describe('ResultsComponent', () => {
   let component: ResultsComponent;
@@ -57,5 +58,23 @@ describe('ResultsComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('searches the same text again, unfiltered, when the search is re-submitted', () => {
+    const service: any = TestBed.inject(SEARCH_SERVICE as any);
+    component.searchValue = 'entropy';
+    component.currentFilter = '@type=SRD';
+    service.setFilterString('@type=SRD');
+    const searchPhrase = jest.spyOn(service, 'searchPhrase');
+
+    service.searchRerun$.next();
+
+    // Exactly one request: clearing the filter must not start a second search
+    expect(searchPhrase).toHaveBeenCalledTimes(1);
+    const [query, , , page, , , filter] = searchPhrase.mock.calls[0] as any[];
+    expect(query.freeText).toBe('entropy');
+    expect(page).toBe(1);
+    expect(filter).toBe('NoFilter');
+    expect(service.filterString.getValue()).toBe('NoFilter');
   });
 });

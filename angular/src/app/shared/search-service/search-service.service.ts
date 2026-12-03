@@ -20,6 +20,12 @@ export interface SearchService {
 
   search(searchValue: string, url?: string) : void;
 
+  /**
+   * Emits when search() is called for the search already on screen, which the
+   * router does not treat as a navigation. The results page runs it again.
+   */
+  watchSearchRerun(): Observable<void>;
+
   setQueryValue(queryString: string, searchTaxonomyKey: string, queryAdvSearch?: string): void;
 
   watchFilterString():Observable<any>;
@@ -35,12 +41,27 @@ export interface SearchService {
   /**
    * Watch the most recent full search response (results + facets if provided by backend).
    * Implementations should emit after every successful searchPhrase() call.
+   * The last response is replayed to new subscribers.
    */
   watchSearchResponse(): Observable<any>;
 
   /**
+   * Forget the replayed response. Called when a new search starts so a newly
+   * created subscriber never receives the previous search's response.
+   */
+  clearSearchResponse(): void;
+
+  /**
+   * Watch the nl2filter info ({fallback, interpretation}) of the latest SI
+   * (natural language) search. Emits null when the current results did not
+   * come from the SI endpoint.
+   */
+  watchNlSearchInfo(): Observable<any>;
+
+  /**
    * Fetch a larger (capped) result set with only minimal fields to compute global facet counts.
    * Implementations should limit size to a safe cap to avoid huge payloads.
+   * Only needed when the search response carries no facet counts of its own.
    */
   fetchAllForFacetCounts(query: SDPQuery, searchTaxonomyKey: string, maxSize: number, filter?: string): Observable<any>;
 }

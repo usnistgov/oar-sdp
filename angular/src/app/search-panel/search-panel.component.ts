@@ -122,10 +122,10 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
     [
       {
         query:
-          "Entropy datasets and code, 2019 to 2023, by Jack Smith or Jane Doe",
+          "Entropy datasets, 2019 to 2023, by Jack Smith or Jane Doe",
         facets: [
           { label: "Topic", value: "entropy" },
-          { label: "Type", value: "Datasets, Software" },
+          { label: "Type", value: "Datasets" },
           { label: "Years", value: "2019 – 2023" },
           { label: "Author", value: "Jack Smith, Jane Doe" },
         ],
@@ -146,10 +146,10 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
         ],
       },
       {
-        query: "Software for analyzing X-ray diffraction data",
+        query: "Data for analyzing X-ray diffraction data",
         facets: [
           { label: "Topic", value: "X-ray diffraction" },
-          { label: "Type", value: "Software" },
+          { label: "Type", value: "Datasets" },
         ],
       },
       {
@@ -163,7 +163,26 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
     ];
 
   aiPlaceHolderText: string[] = this.aiExamples.map((e) => e.query);
+  // nl2filter info of the latest SI search ({fallback, interpretation})
+  aiNlInfo: any = null;
+  // Compact strip (results page): whether the details dropdown is open
+  aiDetailsOpen = false;
+  private readonly aiFallbackMessages: { [key: string]: string } = {
+    disabled:
+      "SI search is temporarily unavailable — showing standard results for your words.",
+    budget_exceeded:
+      "SI search is temporarily unavailable — showing standard results for your words.",
+    llm_unavailable:
+      "SI search is temporarily unavailable — showing standard results for your words.",
+    rate_limited:
+      "SI search is busy right now — showing standard results for your words.",
+    invalid_json:
+      "We couldn't interpret that sentence — showing standard results for your words.",
+    no_results:
+      "No records matched that interpretation — showing standard results for your words.",
+  };
   private aiModeSub: Subscription;
+  private aiNlInfoSub: Subscription;
   private placeholderSub: Subscription;
   inputStyle = {};
   fields: SelectItem[];
@@ -298,6 +317,11 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
       i = 0;
       this.placeholder = this.currentPlaceholders[0];
     });
+    this.aiNlInfoSub = this.searchService
+      .watchNlSearchInfo()
+      .subscribe((info) => {
+        this.aiNlInfo = info;
+      });
     const source = timer(1000, 2000);
     this.placeholderSub = source.subscribe(() => {
       const list = this.currentPlaceholders;
@@ -315,7 +339,41 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.aiModeSub?.unsubscribe();
+    this.aiNlInfoSub?.unsubscribe();
     this.placeholderSub?.unsubscribe();
+  }
+
+  /**
+   * Validated label/value pairs describing how SI understood the sentence.
+   * Rendered as plain text only.
+   */
+  get aiInterpretation(): {
+    label: string;
+    value: string;
+    overridden: boolean;
+  }[] {
+    const items = this.aiNlInfo?.interpretation;
+    if (!Array.isArray(items)) return [];
+    return items
+      .filter((item) => item && item.label && item.value)
+      .map((item) => ({
+        label: String(item.label),
+        value: String(item.value),
+        overridden: item.overridden === true,
+      }));
+  }
+
+  /**
+   * Friendly message when the backend fell back to full-text search.
+   * The raw fallback code is never displayed.
+   */
+  get aiFallbackMessage(): string {
+    const fallback = this.aiNlInfo?.fallback;
+    if (!fallback) return "";
+    return (
+      this.aiFallbackMessages[fallback] ||
+      "Showing standard results for your words."
+    );
   }
 
   facetsText(example: { facets: { label: string; value: string }[] }): string {
@@ -328,6 +386,7 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
 
   toggleAiMode() {
     this.searchQueryService.setAiMode(!this.aiMode);
+    this.aiDetailsOpen = false;
     this.closeExamples();
     document.getElementById("searchinput")?.focus();
   }

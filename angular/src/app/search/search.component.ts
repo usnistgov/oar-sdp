@@ -183,6 +183,12 @@ export class SearchComponent implements OnInit, OnDestroy {
     this.mobileMode = this.mobWidth < 641;
     this.updateWidth();
 
+    // The filter and page number are kept in the shared search service, which
+    // outlives this page. Drop what an earlier visit left there before the
+    // results and filter components read it.
+    this.searchService.setFilterString("NoFilter");
+    this.searchService.setCurrentPage(1);
+
     this.subscriptions.add(
       this.searchService.watchCurrentPage().subscribe((page) => {
         const safePage = page && page > 0 ? page : 1;
@@ -218,6 +224,8 @@ export class SearchComponent implements OnInit, OnDestroy {
     // this.getTaxonomySuggestions();
     this._routeParamsSubscription = this.router.queryParams.subscribe(
       (params) => {
+        // A new search starts: the filter panel must not see the previous one's response
+        this.searchService.clearSearchResponse();
         this.searchValue = params["q"];
         this.searchTaxonomyKey = params["key"];
         this.queryAdvSearch = params["queryAdvSearch"];

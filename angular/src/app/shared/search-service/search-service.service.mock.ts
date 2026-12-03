@@ -1,7 +1,7 @@
 import { Injectable } from "@angular/core";
 // import { URLSearchParams } from '@angular/common/http';
 import { HttpClient, HttpRequest, HttpParams } from "@angular/common/http";
-import { Observable, throwError, of, BehaviorSubject } from "rxjs";
+import { Observable, throwError, of, BehaviorSubject, Subject } from "rxjs";
 import * as rxjsop from "rxjs/operators";
 import { EMPTY } from "rxjs";
 import * as _ from "lodash-es";
@@ -19,6 +19,7 @@ export class MockSearchService implements SearchService {
   currentPage = new BehaviorSubject<number>(1);
   totalItems = new BehaviorSubject<number>(1);
   private lastSearchResponse$ = new BehaviorSubject<any>(null);
+  private searchRerun$ = new Subject<void>();
 
   /**
    * Creates a new SearchService with the injected Http.
@@ -180,6 +181,18 @@ export class MockSearchService implements SearchService {
 
   watchSearchResponse(): Observable<any> {
     return this.lastSearchResponse$.asObservable();
+  }
+
+  clearSearchResponse(): void {
+    this.lastSearchResponse$.next(null);
+  }
+
+  watchSearchRerun(): Observable<void> {
+    return this.searchRerun$.asObservable();
+  }
+
+  watchNlSearchInfo(): Observable<any> {
+    return of(null);
   }
 
   fetchAllForFacetCounts(query: SDPQuery, searchTaxonomyKey: string, maxSize: number, filter?: string): Observable<any> {

@@ -30,6 +30,16 @@ import {
 } from "@angular/animations";
 // (removed take/filter imports after simplifying aggregation logic)
 
+type FacetValue = { value: string; count: number };
+// Counts the backend computed over the whole matched set, whichever endpoint answered
+type ServerFacets = {
+  topics: FacetValue[];
+  resourceTypes: FacetValue[];
+  components: FacetValue[];
+  authors: FacetValue[];
+  keywords: FacetValue[];
+};
+
 @Component({
   selector: "app-filters",
   templateUrl: "./filters.component.html",
@@ -130,6 +140,8 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
   fullFacetCountsComplete: boolean = false; // made public for template gating
   private fullFacetCountsSubscription: any = null;
   private searchResponseSub: any = null;
+  // Which result set the counts on screen were built for (null: none yet)
+  private facetSource: string | null = null;
 
   filterStyle = {
     width: "100%",
@@ -211,16 +223,27 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
       ) {
         //Clear filters when we conduct a new search
         this.clearFilters();
-  // Reset facet aggregation state so new query can trigger fresh expanded fetch
-  this.fullFacetCountsInFlight = false;
-  this.fullFacetCountsComplete = false;
-  // Show skeletons again for all facet groups until rebuilt
-  this.recordHasLoading = true;
-  this.themeLoading = true;
-  this.resourceTypeLoading = true;
+        this.resetFacetState();
         this.onSearchValueChanged();
       }
     }
+  }
+
+  /**
+   * Forget the current counts so the next response rebuilds the panel.
+   */
+  private resetFacetState() {
+    if (this.fullFacetCountsSubscription) {
+      this.fullFacetCountsSubscription.unsubscribe();
+      this.fullFacetCountsSubscription = null;
+    }
+    this.facetSource = null;
+    this.fullFacetCountsInFlight = false;
+    this.fullFacetCountsComplete = false;
+    // Show skeletons again for all facet groups until rebuilt
+    this.recordHasLoading = true;
+    this.themeLoading = true;
+    this.resourceTypeLoading = true;
   }
 
   ngOnInit() {
@@ -230,8 +253,14 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
     // Subscribe to unified search response stream. When results arrive, build filters.
     this.searchResponseSub = this.searchService.watchSearchResponse().subscribe((resp:any)=>{
       if(!resp || !resp.ResultData) return;
-      // Reuse existing success handler; it expects array.
-      this.onSuccess(resp.ResultData);
+      // A different interpretation of an SI search (or its full-text fallback) is a
+      // different result set, and so is a keyword response.
+      const source = resp.nl2filter ? "si:" + (resp.nl2filter.filterId || "fallback") : "keyword";
+      if (source !== this.facetSource) {
+        this.resetFacetState();
+        this.facetSource = source;
+      }
+      this.onSuccess(resp.ResultData, this.serverFacets(resp));
     });
 
     // Sync external filter string -> selection state (chips / removal / reset)
@@ -372,8 +401,9 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
   /**
    * If Search is successful, populate list of keywords themes and authors
    * @param searchResults
+   * @param facets - counts the backend made over the whole matched set, if it sent any
    */
-  onSuccess(searchResults: any[]) {
+  onSuccess(searchResults: any[], facets?: ServerFacets | null) {
     this.resultStatus = this.RESULT_STATUS.success;
     this.searchResults = searchResults;
     this.searchResultsError = [];
@@ -382,6 +412,11 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     // If we've already built full counts, do nothing.
     if (this.fullFacetCountsComplete) return;
+    if (facets) {
+      this.buildFacetCountsFromFacets(facets);
+      this.fullFacetCountsComplete = true;
+      return;
+    }
   // Build initial facet counts immediately BUT keep skeletons showing (finalPass = false)
   // so that we do NOT display partial first-page-only facet counts while expanded fetch runs.
   this.buildFacetCounts(this.searchResults, false);
@@ -394,7 +429,7 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
     const q = this.searchQueryService.buildQueryFromString(lSearchValue, null, this.fields);
     // Mark loading for possible UI skeletons
     this.recordHasLoading = true; this.themeLoading = true; this.resourceTypeLoading = true;
-    this.searchService.fetchAllForFacetCounts(q, this.searchTaxonomyKey, targetSize, this.searchService['filterString']?.getValue?.()).subscribe(expanded => {
+    this.fullFacetCountsSubscription = this.searchService.fetchAllForFacetCounts(q, this.searchTaxonomyKey, targetSize, this.searchService['filterString']?.getValue?.()).subscribe(expanded => {
       if (expanded && expanded.ResultData && expanded.ResultData.length) {
         this.buildFacetCounts(expanded.ResultData, true); // final pass
       } else {
@@ -421,6 +456,76 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
     this.components = this.collectComponents(data);
     this.collectComponentsWithCount();
     this.collectResourceTypesWithCount();
+    this.authors = this.collectAuthors(data);
+    this.buildFacetTrees(finalPass);
+  }
+
+  /**
+   * The counts a response carries for its whole matched set, or null when the
+   * panel has to count records itself. The SI endpoint and /records name and
+   * shape them differently.
+   */
+  private serverFacets(resp: any): ServerFacets | null {
+    const facets = resp.Facets;
+    if (!facets || typeof facets !== "object") return null;
+    const values = (items: any, key: string): FacetValue[] =>
+      (Array.isArray(items) ? items : [])
+        .filter((item: any) => item && typeof item[key] === "string" && item[key].trim() !== "")
+        .map((item: any) => ({ value: item[key], count: item.count }));
+    if (resp.nl2filter) {
+      return {
+        topics: values(facets["topic.tag"], "value"),
+        resourceTypes: values(facets["@type"], "value"),
+        components: values(facets["components.@type"], "value"),
+        authors: values(facets["contactPoint.fn"], "value"),
+        keywords: values(facets["keyword"], "value"),
+      };
+    }
+    // /records counts topics by their first level. Only a backend that also names a
+    // filter for that ("FacetParams") returns those records when a topic is ticked;
+    // otherwise (older or Java RMM) the panel keeps counting the way the filter matches.
+    if (!resp.FacetParams?.topics || !Array.isArray(facets.topics)) return null;
+    // Types keep their namespace here ("nrdp:DataFile"). Entries without one count
+    // other products (papers, patents, code), which a record filter cannot select.
+    const types = (items: any): FacetValue[] =>
+      values(items, "type")
+        .filter((entry) => entry.value.includes(":"))
+        .map((entry) => ({ ...entry, value: entry.value.split(":").pop() }));
+    return {
+      topics: values(facets.topics, "tag"),
+      resourceTypes: types(facets.resourceTypes),
+      components: types(facets.components),
+      authors: values(facets.authors, "name"),
+      keywords: values(facets.keywords, "keyword"),
+    };
+  }
+
+  /**
+   * Fill the panel from counts the backend made over every matching record.
+   * Labels and values match the ones buildFacetCounts() derives from records.
+   */
+  private buildFacetCountsFromFacets(facets: ServerFacets) {
+    const node = (label: string, count: number): TreeNode => ({
+      label: label + "-" + count,
+      data: label,
+      key: label,
+    });
+
+    this.themesWithCount = facets.topics.map((e) => node(e.value, e.count));
+    this.showMoreLink = this.themesWithCount.length > 5;
+    this.resourceTypesWithCount = facets.resourceTypes
+      .map((e) => node(_.startCase(e.value), e.count))
+      .filter((n) => n.data.toLowerCase() !== "dataset");
+    this.componentsWithCount = facets.components
+      .map((e) => node(_.startCase(e.value), e.count))
+      .filter((n) => this.showComponents.includes(n.data));
+    this.authors = facets.authors.map((e) => e.value);
+    // Keyword values may hold several keywords separated by semicolons
+    this.keywords = _.uniq(_.flatMap(facets.keywords, (e) => e.value.split(";")));
+    this.buildFacetTrees(true);
+  }
+
+  private buildFacetTrees(finalPass: boolean) {
     let compNoData = false;
     if (this.componentsWithCount.length == 0) {
       compNoData = true;
@@ -438,7 +543,6 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!compNoData) {
       this.componentsTree = [{ label: 'Record has -', expanded: true, children: this.componentsWithCount, key: 'RecordHas' }];
     }
-    this.authors = this.collectAuthors(data);
     if (finalPass) {
       this.setFacetLoadingComplete();
     }

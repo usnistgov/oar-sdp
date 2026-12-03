@@ -451,6 +451,141 @@ body .p-highlight {
   background: rgba(255, 255, 255, 0.1);
 }
 
+.ai-banner__chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 1.1rem;
+}
+
+.ai-chip {
+  padding-left: 0.55rem;
+  border-left: 2px solid rgba(255, 255, 255, 0.55);
+}
+
+.ai-chip__key {
+  margin-right: 0.4rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Interpretation item replaced by an explicit facet selection */
+.ai-chip--overridden {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.ai-chip--overridden .ai-chip__key {
+  text-decoration: none;
+}
+
+/* Sub-bar under the search input: compact SI strip + search tips */
+.search-subbar--compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.25rem;
+  flex-wrap: wrap;
+  width: min(1320px, 96vw);
+  margin: 0.5rem auto 0;
+}
+
+/* In the compact sub-bar the tips host must shrink to its link instead of
+   taking its own full-width line. */
+.search-subbar--compact > sdp-search-tips {
+  flex: none;
+  width: auto;
+  margin: 0 0 0 auto;
+  padding: 0;
+}
+
+.ai-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+  min-height: 28px;
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+}
+
+.ai-strip__toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.6rem 0.15rem 0.55rem;
+  border: none;
+  border-left: 2px solid #ffffff;
+  background: transparent;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+  transition: background-color 0.2s ease;
+}
+
+.ai-strip__toggle .ai-icon {
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9));
+}
+
+.ai-strip__toggle:hover,
+.ai-strip__toggle:focus {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ai-strip__chevron {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.7);
+  transition: transform 0.2s ease;
+}
+
+.ai-strip__chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.ai-strip__msg,
+.ai-strip .ai-banner__chips {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-strip__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  width: max-content;
+  max-width: min(560px, 90vw);
+  padding: 0.85rem 1rem;
+  border: 1px solid #ffffff;
+  border-radius: 12px;
+  background: rgba(10, 10, 14, 0.96);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+  font-size: 0.9rem;
+}
+
+.ai-strip__panel-text {
+  margin: 0;
+}
+
+.ai-strip__panel .ai-banner__example em {
+  white-space: normal;
+}
+
 .ai-banner__off {
   flex: none;
   padding: 0.3rem 0.8rem;

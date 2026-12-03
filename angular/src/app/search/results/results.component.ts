@@ -88,6 +88,7 @@ export class ResultsComponent implements OnInit {
     pageSize: 10,
   };
   private pageSizeSubscription: Subscription = new Subscription();
+  private rerunSubscription: Subscription = new Subscription();
 
   @Input() searchValue: string;
   @Input() searchTaxonomyKey: string;
@@ -231,6 +232,18 @@ export class ResultsComponent implements OnInit {
           );
         }
       });
+
+    // Enter / search icon for the search already on screen (e.g. after switching SI mode)
+    this.rerunSubscription = this.searchService
+      .watchSearchRerun()
+      .subscribe(() => {
+        // Local state first, so the page and filter watchers above don't start a search of their own
+        this.currentPage = 1;
+        this.currentFilter = "NoFilter";
+        this.searchService.setCurrentPage(1);
+        this.searchService.setFilterString("NoFilter");
+        this.startNewSearch();
+      });
     this.inited = true;
     // If fields were already ready before Inputs were set, start the initial search now.
     if (this.startupGuard && !this.initialSearchStarted && this.fieldsReady) {
@@ -254,6 +267,7 @@ export class ResultsComponent implements OnInit {
     if (this.pageSubscription) this.pageSubscription.unsubscribe();
     if (this.searchSubscription) this.searchSubscription.unsubscribe();
     if (this.pageSizeSubscription) this.pageSizeSubscription.unsubscribe();
+    if (this.rerunSubscription) this.rerunSubscription.unsubscribe();
   }
 
   /**
@@ -269,17 +283,24 @@ export class ResultsComponent implements OnInit {
       if (
         changes.searchValue.currentValue != changes.searchValue.previousValue
       ) {
-        //When conduct a new search, clean up filters and error message
-        this.queryStringErrorMessage =
-          this.searchQueryService.validateQueryString(this.searchValue);
-        this.queryStringWarning = this.queryStringErrorMessage != "";
-
-        this.currentFilter = "NoFilter";
-        this.currentSortOrder = "annotated:desc";
-
-        this.searchSubscription = this.search(null, 1, this.itemsPerPage);
+        this.startNewSearch();
       }
     }
+  }
+
+  /**
+   * Search this.searchValue from scratch: default filter and sort, first page.
+   */
+  private startNewSearch() {
+    //When conduct a new search, clean up filters and error message
+    this.queryStringErrorMessage =
+      this.searchQueryService.validateQueryString(this.searchValue);
+    this.queryStringWarning = this.queryStringErrorMessage != "";
+
+    this.currentFilter = "NoFilter";
+    this.currentSortOrder = "annotated:desc";
+
+    this.searchSubscription = this.search(null, 1, this.itemsPerPage);
   }
 
   /**
@@ -378,8 +399,12 @@ export class ResultsComponent implements OnInit {
     if (this.searchSubscription) this.searchSubscription.unsubscribe();
     // Reset current page every time a new search starts
     this.currentPage = page ? page : 1;
-    // Show skeletons
-    this.dataReady = false;
+    // Show skeletons, except during SI searches (which can take a few seconds):
+    // there we keep the previous results visible until the new ones arrive.
+    const keepPreviousResults =
+      this.searchQueryService.getAiMode() &&
+      !!(this.searchResults && this.searchResults.length);
+    if (!keepPreviousResults) this.dataReady = false;
 
     this.searchService.setQueryValue(this.searchValue, "", "");
     let lSearchValue = this.searchValue

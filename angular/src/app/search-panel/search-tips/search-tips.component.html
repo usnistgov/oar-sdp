@@ -7,8 +7,9 @@
   (focusin)="focused = true"
   (focusout)="focused = false"
 >
-  <div class="tips-row">
+  <div class="tips-row" [class.tips-row--compact]="compact">
     <button
+      *ngIf="!compact"
       type="button"
       class="tips-pill"
       [attr.aria-label]="
@@ -42,7 +43,7 @@
       <span class="tips-pill-label">{{ index + 1 }}/{{ tips.length }}</span>
     </button>
 
-    <p class="tips-text" aria-live="off">
+    <p class="tips-text" aria-live="off" *ngIf="!compact">
       <ng-container *ngFor="let tip of [tips[index]]">
         <span class="tips-tip">
           {{ tip.lead }}

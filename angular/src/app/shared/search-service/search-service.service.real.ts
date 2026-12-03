@@ -1,7 +1,13 @@
 import { Injectable } from "@angular/core";
 // import { URLSearchParams } from '@angular/http';
 import { HttpClient, HttpRequest, HttpParams } from "@angular/common/http";
-import { Observable, throwError, of, BehaviorSubject } from "rxjs";
+import {
+  Observable,
+  throwError,
+  BehaviorSubject,
+  Subject,
+  defer,
+} from "rxjs";
 import * as rxjsop from "rxjs/operators";
 import { EMPTY } from "rxjs";
 import * as _ from "lodash-es";
@@ -9,6 +15,7 @@ import { AppConfig, Config } from "../config-service/config.service";
 import { SearchService } from "./search-service.service";
 import { Router, NavigationExtras } from "@angular/router";
 import { SDPQuery } from "../search-query/query";
+import { SearchQueryService } from "../search-query/search-query.service";
 
 /**
  * This class provides the Search service with methods to search for records from tha rmm.
@@ -19,6 +26,26 @@ import { SDPQuery } from "../search-query/query";
 export class RealSearchService implements SearchService {
   private pageSize = new BehaviorSubject<number>(10); // Default to 10 items per page
   private lastSearchResponse$ = new BehaviorSubject<any>(null); // broadcast unified response
+  // nl2filter block of the latest SI (natural language) response; null otherwise
+  private nlSearchInfo$ = new BehaviorSubject<any>(null);
+  // Monotonic id so late SI responses can be recognized as stale and dropped
+  private nlRequestSeq = 0;
+  // Fires when the user submits the search that is already on screen
+  private searchRerun$ = new Subject<void>();
+  // /records parameter for the panel's topic selection. A backend that counts
+  // topics by their first level announces the matching filter ("FacetParams");
+  // without one the loose "topic.tag" is all there is.
+  private topicFilterParam = "topic.tag";
+  // The SI endpoint rejects sizes above this cap with HTTP 400
+  private static readonly NL_MAX_SIZE = 100;
+  // Facet fields the SI endpoint accepts in refine.facets
+  private static readonly NL_FACET_FIELDS = [
+    "topic.tag",
+    "@type",
+    "components.@type",
+    "contactPoint.fn",
+    "keyword",
+  ];
 
   operators = {
     AND: "logicalOp=AND",
@@ -38,7 +65,8 @@ export class RealSearchService implements SearchService {
   constructor(
     private http: HttpClient,
     private router: Router,
-    private appConfig: AppConfig
+    private appConfig: AppConfig,
+    private searchQueryService: SearchQueryService
   ) {}
 
   /**
@@ -87,7 +115,8 @@ export class RealSearchService implements SearchService {
   }
 
   /**
-   * Returns an Observable for the HTTP GET request for the JSON resource.
+   * Run a search. In SI (natural language) mode plain sentences go to the
+   * POST search/nl endpoint; everything else uses the regular GET request.
    * @return {string[]} The Observable for the HTTP request.
    */
   searchPhrase(
@@ -99,8 +128,193 @@ export class RealSearchService implements SearchService {
     sortOrder?: string,
     filter?: string
   ): Observable<any> {
-    let url: string;
     const itemsPerPage = pageSize || this.pageSize.getValue();
+
+    if (this.shouldUseNlSearch(query, searchTaxonomyKey, filter)) {
+      return this.searchNl(
+        query,
+        searchTaxonomyKey,
+        page,
+        itemsPerPage,
+        sortOrder,
+        filter
+      );
+    }
+
+    if (this.nlSearchInfo$.getValue() !== null) this.nlSearchInfo$.next(null);
+    return this.searchRecords(
+      query,
+      searchTaxonomyKey,
+      page,
+      itemsPerPage,
+      sortOrder,
+      filter
+    );
+  }
+
+  /**
+   * SI mode only applies to a plain free-text sentence: no key=value rows and
+   * no taxonomy key. Facet filters are supported through the endpoint's
+   * "refine" parameter, so a filter only forces the regular records search
+   * when it contains a field the SI endpoint does not accept.
+   */
+  private shouldUseNlSearch(
+    query: SDPQuery,
+    searchTaxonomyKey: string,
+    filter?: string
+  ): boolean {
+    if (!this.searchQueryService.getAiMode()) return false;
+    if (!query || this.isEmpty(query.freeText)) return false;
+    if (searchTaxonomyKey) return false;
+    if (this.filterToRefineFacets(filter) === null) return false;
+    const hasKeyValueRows = (query.queryRows || []).some(
+      (row) => !this.isEmpty(row.fieldText) && !this.isEmpty(row.fieldValue)
+    );
+    return !hasKeyValueRows;
+  }
+
+  /**
+   * Convert the panel's filter string (e.g. "topic.tag=A,B&@type=SRD") into
+   * the SI endpoint's refine.facets object. Returns {} for no filter and
+   * null when the filter contains a field the endpoint does not allow
+   * (the caller then falls back to the regular records search).
+   */
+  private filterToRefineFacets(
+    filter?: string
+  ): { [field: string]: string[] } | null {
+    if (!filter || filter === "NoFilter") return {};
+    const facets: { [field: string]: string[] } = {};
+    for (const segment of filter.split("&")) {
+      if (!segment.trim()) continue;
+      const eq = segment.indexOf("=");
+      if (eq <= 0) return null;
+      const field = segment.slice(0, eq).trim();
+      if (RealSearchService.NL_FACET_FIELDS.indexOf(field) < 0) return null;
+      const values = segment
+        .slice(eq + 1)
+        .split(",")
+        .map((v) => v.trim())
+        .filter((v) => !!v);
+      if (!values.length) return null;
+      facets[field] = (facets[field] || []).concat(values);
+    }
+    return facets;
+  }
+
+  /**
+   * Map the portal's "field:direction" sort keys onto the SI endpoint's sort
+   * enum. The implicit default (annotated:desc) is not sent, so SI results
+   * keep the backend's relevance / sentence-derived ordering by default.
+   */
+  private sortToRefineSort(sortOrder?: string): string | undefined {
+    if (!sortOrder || sortOrder === "annotated:desc") return undefined;
+    const [field, direction] = sortOrder.split(":");
+    if (field === "title") return "title";
+    if (["annotated", "firstIssued", "modified"].indexOf(field) >= 0) {
+      return direction === "asc" ? "oldest" : "newest";
+    }
+    return undefined;
+  }
+
+  /**
+   * POST the user's sentence, as typed, to the natural language endpoint.
+   * Late responses of superseded requests are dropped; any failure falls
+   * back to the regular keyword search with the same text.
+   */
+  private searchNl(
+    query: SDPQuery,
+    searchTaxonomyKey: string,
+    page: number,
+    itemsPerPage: number,
+    sortOrder?: string,
+    filter?: string
+  ): Observable<any> {
+    // defer() so the request id is taken at subscribe time: observables that
+    // are created but unsubscribed (cancelled searches) never claim "latest".
+    return defer(() => {
+      const requestId = ++this.nlRequestSeq;
+      const body: any = {
+        query: query.freeText.trim(),
+        page: page || 1,
+        size: Math.min(itemsPerPage, RealSearchService.NL_MAX_SIZE),
+      };
+      const refine = this.buildRefine(sortOrder, filter);
+      if (refine) body.refine = refine;
+      // Clear stale interpretation chips while the new request is in flight
+      if (this.nlSearchInfo$.getValue() !== null) this.nlSearchInfo$.next(null);
+
+      return this.appConfig.getConfig().pipe(
+        rxjsop.mergeMap((conf) =>
+          this.http.post(conf.RMMAPI + "search/nl", body)
+        ),
+        // The response always flows to the direct subscriber (cancelled
+        // searches are unsubscribed by the caller, which aborts the HTTP
+        // request). Only the shared streams are gated on being the latest
+        // request, so an out-of-order response can't overwrite newer info.
+        rxjsop.tap((resp: any) => {
+          if (requestId !== this.nlRequestSeq) return;
+          this.nlSearchInfo$.next(
+            resp && resp.nl2filter ? resp.nl2filter : null
+          );
+          this.lastSearchResponse$.next(resp);
+        }),
+        rxjsop.catchError((err) => {
+          console.error(
+            "SI search failed; falling back to keyword search: " +
+              (err && err.status ? "HTTP " + err.status : "network error")
+          );
+          if (requestId === this.nlRequestSeq) this.nlSearchInfo$.next(null);
+          return this.searchRecords(
+            query,
+            searchTaxonomyKey,
+            page,
+            itemsPerPage,
+            sortOrder,
+            filter
+          );
+        })
+      );
+    });
+  }
+
+  /**
+   * Assemble the refine block (facets + sort) or return null when there is
+   * nothing to refine. Callers must have validated the filter through
+   * shouldUseNlSearch() / filterToRefineFacets() first.
+   */
+  private buildRefine(
+    sortOrder?: string,
+    filter?: string
+  ): { facets?: any; sort?: string } | null {
+    const refine: { facets?: any; sort?: string } = {};
+    const facets = this.filterToRefineFacets(filter);
+    if (facets && Object.keys(facets).length) refine.facets = facets;
+    const sort = this.sortToRefineSort(sortOrder);
+    if (sort) refine.sort = sort;
+    return Object.keys(refine).length ? refine : null;
+  }
+
+  /**
+   * Watch the nl2filter info ({fallback, interpretation}) of the latest SI
+   * search; emits null whenever the current results are not SI results.
+   */
+  watchNlSearchInfo(): Observable<any> {
+    return this.nlSearchInfo$.asObservable();
+  }
+
+  /**
+   * Returns an Observable for the HTTP GET request for the JSON resource.
+   * @return {string[]} The Observable for the HTTP request.
+   */
+  private searchRecords(
+    query: SDPQuery,
+    searchTaxonomyKey: string,
+    page: number,
+    itemsPerPage: number,
+    sortOrder?: string,
+    filter?: string
+  ): Observable<any> {
+    let url: string;
 
     if (query.queryRows[0].fieldValue == "isPartOf.@id") {
       url =
@@ -169,7 +383,8 @@ export class RealSearchService implements SearchService {
       }
       if (finalKeyValueStr.trim() != "") parts.push(finalKeyValueStr.trim());
       if (keyString) parts.push(keyString.replace(/^&/, "").trim());
-      if (filter && filter != "NoFilter") parts.push(filter.trim());
+      if (filter && filter != "NoFilter")
+        parts.push(this.toRecordsFilter(filter.trim()));
       if (page) {
         parts.push("page=" + page);
         parts.push("size=" + itemsPerPage);
@@ -184,12 +399,34 @@ export class RealSearchService implements SearchService {
 
     return this.appConfig.getConfig().pipe(
       rxjsop.mergeMap((conf) => this.http.get(conf.RMMAPI + url)),
-      rxjsop.tap((resp) => this.lastSearchResponse$.next(resp)),
+      rxjsop.tap((resp: any) => {
+        const announced = resp?.FacetParams?.topics;
+        this.topicFilterParam =
+          typeof announced === "string" && announced ? announced : "topic.tag";
+        this.lastSearchResponse$.next(resp);
+      }),
       rxjsop.catchError((err) => {
         console.error("Failed to complete search: " + JSON.stringify(err));
         return throwError(err);
       })
     );
+  }
+
+  /**
+   * The panel's topic selection ("topic.tag=A,B") names first-level topics.
+   * Send it under the parameter the backend announced for them, so the
+   * result is the set the topic counts describe. Topics typed into the
+   * search box are not filters and keep matching loosely.
+   */
+  private toRecordsFilter(filter: string): string {
+    return filter
+      .split("&")
+      .map((segment) =>
+        segment.startsWith("topic.tag=")
+          ? this.topicFilterParam + segment.slice("topic.tag".length)
+          : segment
+      )
+      .join("&");
   }
 
   /**
@@ -311,7 +548,9 @@ export class RealSearchService implements SearchService {
   }
 
   /**
-   * Navigate to the search page with given search value
+   * Navigate to the search page with given search value. Submitting the
+   * search that is already on screen is not a navigation (the router ignores
+   * it), so that case asks the results page to run the search again instead.
    * @param searchValue
    * @param url
    */
@@ -322,12 +561,19 @@ export class RealSearchService implements SearchService {
       },
     };
 
-    if (url == "/search") {
-      this.router.routeReuseStrategy.shouldReuseRoute = () => false;
-      this.router.onSameUrlNavigation = "reload";
+    const target = this.router.serializeUrl(
+      this.router.createUrlTree(["/search"], params)
+    );
+    if (target === this.router.url) {
+      this.searchRerun$.next();
+      return;
     }
 
     this.router.navigate(["/search"], params);
+  }
+
+  watchSearchRerun(): Observable<void> {
+    return this.searchRerun$.asObservable();
   }
 
   watchPageSize(): Observable<any> {
@@ -342,6 +588,15 @@ export class RealSearchService implements SearchService {
     return this.lastSearchResponse$.asObservable();
   }
 
+  clearSearchResponse(): void {
+    if (this.lastSearchResponse$.getValue() !== null)
+      this.lastSearchResponse$.next(null);
+  }
+
+  /**
+   * For results whose response carries no counts of its own (a backend
+   * without a facet block): fetch the records so the panel can count them.
+   */
   fetchAllForFacetCounts(
     query: SDPQuery,
     searchTaxonomyKey: string,

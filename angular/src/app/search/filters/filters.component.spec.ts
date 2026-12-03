@@ -12,6 +12,8 @@ import {
   provideHttpClient,
   withInterceptorsFromDi,
 } from "@angular/common/http";
+import { Subject } from "rxjs";
+import { SEARCH_SERVICE } from "../../shared/search-service";
 
 describe("FiltersComponent", () => {
   let component: FiltersComponent;
@@ -59,5 +61,123 @@ describe("FiltersComponent", () => {
   expect(component.keywords.length).toBeGreaterThanOrEqual(1);
   expect(component.themesWithCount[0].label.startsWith("Nanotechnology")).toBeTruthy();
   expect(component.resourceTypesWithCount[0].label.startsWith("Public Data Resource")).toBeTruthy();
+  });
+
+  describe("SI responses", () => {
+    let service: any;
+    const labels = (nodes: any[]) => nodes.map((n) => n.label);
+    const siResponse = (filterId: string | null, topicCount: number) => ({
+      ResultCount: 150,
+      // The page holds 2 of the 150 matching records
+      ResultData: [{ "@type": ["nrd:SRD"] }, { "@type": ["nrd:SRD"] }],
+      Facets: {
+        "topic.tag": [{ value: "Physics", count: topicCount }],
+        "@type": [
+          { value: "PublicDataResource", count: 150 },
+          { value: "Dataset", count: 150 },
+          { value: "SRD", count: 9 },
+        ],
+        "components.@type": [
+          { value: "DataFile", count: 120 },
+          { value: "ChecksumFile", count: 118 },
+        ],
+        "contactPoint.fn": [{ value: "Alexander Kramida", count: 2 }],
+        keyword: [{ value: "gallium;indium", count: 3 }],
+      },
+      nl2filter: { fallback: filterId ? null : "llm_unavailable", filterId },
+    });
+
+    beforeEach(() => {
+      service = TestBed.inject(SEARCH_SERVICE as any);
+    });
+
+    it("takes keyword counts from the /records block when the backend names a first-level topic filter", () => {
+      const fetchAll = jest.spyOn(service, "fetchAllForFacetCounts");
+      service.lastSearchResponse$.next({
+        ResultData: searchResult,
+        FacetParams: { topics: "topic.level1" },
+        Facets: {
+          topics: [{ tag: "Materials", count: 119 }],
+          resourceTypes: [
+            { type: "nrdp:PublicDataResource", count: 847 },
+            { type: "dcat:Dataset", count: 668 },
+            { type: "nrd:SRD", count: 60 },
+            { type: "Paper", count: 15694 },
+          ],
+          components: [
+            { type: "nrdp:DataFile", count: 505 },
+            { type: "nrdp:ChecksumFile", count: 274 },
+          ],
+          authors: [{ name: "Alexander Kramida", count: 2 }],
+          keywords: [{ keyword: "gallium;indium", count: 3 }],
+        },
+      });
+
+      expect(labels(component.themesWithCount)).toEqual(["Materials-119"]);
+      expect(labels(component.resourceTypesWithCount)).toEqual([
+        "Public Data Resource-847",
+        "SRD-60",
+      ]);
+      expect(labels(component.componentsWithCount)).toEqual(["Data File-505"]);
+      expect(component.authors).toEqual(["Alexander Kramida"]);
+      expect(component.keywords).toEqual(["gallium", "indium"]);
+      expect(fetchAll).not.toHaveBeenCalled();
+    });
+
+    it("keeps counting records when a keyword block comes without that filter", () => {
+      const fetchAll = jest.spyOn(service, "fetchAllForFacetCounts");
+      service.lastSearchResponse$.next({
+        ResultData: searchResult,
+        Facets: { topics: [{ tag: "Standards", count: 161 }] },
+      });
+
+      expect(fetchAll).toHaveBeenCalled();
+      expect(component.themesWithCount[0].label).toBe("Nanotechnology-1");
+    });
+
+    it("takes counts from the response's Facets instead of counting records", () => {
+      const fetchAll = jest.spyOn(service, "fetchAllForFacetCounts");
+      service.lastSearchResponse$.next(siResponse("abc", 140));
+
+      expect(labels(component.themesWithCount)).toEqual(["Physics-140"]);
+      expect(labels(component.resourceTypesWithCount)).toEqual([
+        "Public Data Resource-150",
+        "SRD-9",
+      ]);
+      expect(labels(component.componentsWithCount)).toEqual(["Data File-120"]);
+      expect(component.authors).toEqual(["Alexander Kramida"]);
+      expect(component.keywords).toEqual(["gallium", "indium"]);
+      expect(component.fullFacetCountsComplete).toBe(true);
+      expect(fetchAll).not.toHaveBeenCalled();
+    });
+
+    it("replaces finished keyword counts when an SI response arrives", () => {
+      service.lastSearchResponse$.next({ ResultData: searchResult });
+      expect(component.fullFacetCountsComplete).toBe(true);
+      expect(component.themesWithCount[0].label).toBe("Nanotechnology-1");
+
+      service.lastSearchResponse$.next(siResponse("abc", 140));
+      expect(labels(component.themesWithCount)).toEqual(["Physics-140"]);
+    });
+
+    it("drops a keyword count fetch that is still running when an SI response arrives", () => {
+      const pending = new Subject<any>();
+      jest.spyOn(service, "fetchAllForFacetCounts").mockReturnValue(pending);
+      service.lastSearchResponse$.next({ ResultData: searchResult });
+      service.lastSearchResponse$.next(siResponse("abc", 140));
+
+      pending.next({ ResultData: searchResult });
+      expect(labels(component.themesWithCount)).toEqual(["Physics-140"]);
+    });
+
+    it("keeps counts across pages of one interpretation and rebuilds for another result set", () => {
+      service.lastSearchResponse$.next(siResponse("abc", 140));
+      service.lastSearchResponse$.next(siResponse("abc", 7));
+      expect(labels(component.themesWithCount)).toEqual(["Physics-140"]);
+
+      // Full-text fallback for the same sentence is a different result set
+      service.lastSearchResponse$.next(siResponse(null, 847));
+      expect(labels(component.themesWithCount)).toEqual(["Physics-847"]);
+    });
   });
 });
