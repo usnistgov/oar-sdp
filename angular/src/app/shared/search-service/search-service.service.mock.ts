@@ -191,6 +191,10 @@ export class MockSearchService implements SearchService {
     return this.searchRerun$.asObservable();
   }
 
+  rerunSearch(): void {
+    this.searchRerun$.next();
+  }
+
   watchNlSearchInfo(): Observable<any> {
     return of(null);
   }

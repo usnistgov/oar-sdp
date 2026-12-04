@@ -20,6 +20,9 @@ export interface SearchService {
 
   search(searchValue: string, url?: string) : void;
 
+  /** Run the search on screen again from scratch (first page, no filters). */
+  rerunSearch(): void;
+
   /**
    * Emits when search() is called for the search already on screen, which the
    * router does not treat as a navigation. The results page runs it again.

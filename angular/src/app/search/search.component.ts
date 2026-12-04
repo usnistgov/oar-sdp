@@ -222,10 +222,18 @@ export class SearchComponent implements OnInit, OnDestroy {
     );
 
     // this.getTaxonomySuggestions();
+    let firstParams = true;
     this._routeParamsSubscription = this.router.queryParams.subscribe(
       (params) => {
         // A new search starts: the filter panel must not see the previous one's response
         this.searchService.clearSearchResponse();
+        const previousValue = this.searchValue;
+        // The URL decides the mode of the results, so a shared link reproduces
+        // the search; the switch follows it.
+        const siMode = params["mode"] === "si";
+        const modeChanged = siMode !== this.searchQueryService.getResultsAiMode();
+        this.searchQueryService.setResultsAiMode(siMode);
+        this.searchQueryService.setAiMode(siMode);
         this.searchValue = params["q"];
         this.searchTaxonomyKey = params["key"];
         this.queryAdvSearch = params["queryAdvSearch"];
@@ -237,6 +245,13 @@ export class SearchComponent implements OnInit, OnDestroy {
         this.searchKeywords = params["keywords"];
 
         if (!this.page) this.page = 1;
+
+        // Same words, other mode (switch flipped then submitted, or back/forward):
+        // the results component only reacts to new words, so ask it to search again.
+        if (!firstParams && modeChanged && this.searchValue === previousValue) {
+          this.searchService.rerunSearch();
+        }
+        firstParams = false;
       }
     );
   }
@@ -273,6 +288,7 @@ export class SearchComponent implements OnInit, OnDestroy {
     if (this._routeParamsSubscription) {
       this._routeParamsSubscription.unsubscribe();
     }
+    this.searchQueryService.setResultsAiMode(false);
     this.subscriptions.unsubscribe();
     this.unlockBodyScroll();
   }

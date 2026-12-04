@@ -40,7 +40,11 @@ describe("SearchService", () => {
         provideHttpClient(withInterceptorsFromDi()),
         provideHttpClientTesting(),
         { provide: AppConfig, useValue: { getConfig: () => of({ RMMAPI }) } },
-        { provide: SearchQueryService, useValue: { getAiMode: () => aiMode } },
+        // One flag for both: the switch and the mode of the results page agree here
+        {
+          provide: SearchQueryService,
+          useValue: { getAiMode: () => aiMode, getResultsAiMode: () => aiMode },
+        },
       ],
     });
     service = TestBed.inject(RealSearchService);
@@ -157,6 +161,26 @@ describe("SearchService", () => {
     expect(results[0].ResultCount).toBe(3);
   });
 
+  it("reports when SI is reading the sentence and when an SI search ran as keywords", () => {
+    aiMode = true;
+    const infos: any[] = [];
+    service.watchNlSearchInfo().subscribe((info) => infos.push(info));
+
+    service.searchPhrase(freeTextQuery("entropy"), "", null, 1, 10).subscribe();
+    expect(infos[infos.length - 1]).toEqual({ pending: true });
+    httpMock.expectOne(NL_URL).error(new ProgressEvent("error"), { status: 0 });
+    expect(infos[infos.length - 1]).toEqual({ fallback: "llm_unavailable" });
+    httpMock.expectOne((r) => r.method === "GET").flush({ ResultCount: 0, ResultData: [] });
+
+    const fieldQuery = new SDPQuery();
+    fieldQuery.queryRows = [
+      { fieldValue: "keyword", fieldText: "steel", operator: "AND" } as any,
+    ];
+    service.searchPhrase(fieldQuery, "", null, 1, 10).subscribe();
+    expect(infos[infos.length - 1]).toEqual({ keywordSyntax: true });
+    httpMock.expectOne((r) => r.method === "GET").flush({ ResultCount: 0, ResultData: [] });
+  });
+
   it("ignores SI responses that are not for the latest request", () => {
     aiMode = true;
     const second: any[] = [];
@@ -189,7 +213,7 @@ describe("SearchService", () => {
       nl2filter: { fallback: null, interpretation: [{ label: "A", value: "1" }] },
     });
     expect(second.length).toBe(1); // direct subscriber still gets its data
-    expect(infos[infos.length - 1]).toBeNull();
+    expect(infos[infos.length - 1]).toEqual({ pending: true });
     expect(responses[responses.length - 1]).toBeNull();
 
     anyService.nlRequestSeq--; // back to "this is the latest request"
@@ -330,6 +354,16 @@ describe("SearchService", () => {
     const replayed: any[] = [];
     service.watchSearchResponse().subscribe((resp) => replayed.push(resp));
     expect(replayed).toEqual([null]);
+  });
+
+  it("puts mode=si in the URL of an SI search, so the link reproduces it", () => {
+    const router = TestBed.inject(Router);
+    const navigate = jest.spyOn(router, "navigate").mockResolvedValue(true);
+    aiMode = true;
+    service.search("reference data for gallium");
+    expect(navigate).toHaveBeenCalledWith(["/search"], {
+      queryParams: { q: "reference data for gallium", mode: "si" },
+    });
   });
 
   it("re-runs instead of navigating when the search is already on screen", () => {

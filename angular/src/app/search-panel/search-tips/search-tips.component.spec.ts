@@ -85,4 +85,40 @@ describe("SearchTipsComponent", () => {
     expect(picked).toEqual(['"analytical chemistry"']);
     expect(el.querySelector(".tips-modal")).toBeNull();
   });
+
+  describe("SI mode", () => {
+    const setMode = (mode: "keyword" | "si") => {
+      fixture.componentRef.setInput("mode", mode);
+      fixture.detectChanges();
+    };
+
+    it("rotates plain-English requests instead of search syntax, from the first one", () => {
+      component.next();
+      setMode("si");
+      expect(pillText()).toBe("1/" + component.tips.length);
+      const example = el.querySelector(".tips-example")!;
+      expect(example.textContent!.trim()).toBe(
+        "Entropy datasets, 2019 to 2023, by Jack Smith or Jane Doe"
+      );
+      expect(example.classList).toContain("tips-example--prose");
+    });
+
+    it("explains SI in the popup and can switch back to keyword search", () => {
+      setMode("si");
+      const requested: void[] = [];
+      component.keywordSearchRequested.subscribe(() => requested.push(undefined));
+
+      component.open();
+      fixture.detectChanges();
+      expect(el.querySelector(".tips-modal-title")!.textContent).toContain(
+        "SI Search Tips"
+      );
+      expect(el.querySelector(".tips-modal-fields")).toBeNull();
+
+      (el.querySelector(".tips-modal-action") as HTMLElement).click();
+      fixture.detectChanges();
+      expect(requested.length).toBe(1);
+      expect(el.querySelector(".tips-modal")).toBeNull();
+    });
+  });
 });

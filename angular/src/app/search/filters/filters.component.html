@@ -77,6 +77,39 @@
           !resourceTypeLoading
         "
       >
+        <!-- Collections the results belong to (only when the backend counts them) -->
+        <div *ngIf="!recordHasLoading && collectionsTree.length > 0">
+          <div class="bottom-line compact-filter">
+            <p-tree
+              [value]="collectionsTree"
+              selectionMode="checkbox"
+              [style]="researchTopicStyle"
+              [(selection)]="selectedCollectionsNode"
+              (onNodeUnselect)="filterResults()"
+              (onNodeSelect)="filterResults()"
+            >
+              <ng-template let-node pTemplate="default">
+                <div
+                  class="text-nowrap"
+                  style="color: black"
+                  data-toggle="tooltip"
+                  [title]="filterTooltip(node)"
+                >
+                  <span *ngIf="node.label.split('-')[1] != ''; else header1">
+                    {{ node.label.split("-")[0] }}&nbsp;
+                    <p-tag severity="success">
+                      <span>{{ node.label.split("-")[1] }}</span>
+                    </p-tag>
+                  </span>
+                  <ng-template #header1>
+                    <b>{{ node.label.split("-")[0] }}&nbsp;</b>
+                  </ng-template>
+                </div>
+              </ng-template>
+            </p-tree>
+          </div>
+        </div>
+
         <!-- NIST Research topics with skeleton -->
         <div class="bottom-line compact-filter topics-block">
           <ng-container *ngIf="!themeLoading; else themeSkeleton">
@@ -277,6 +310,7 @@
               </ng-template>
             </div>
           </div>
+
         </div>
 
         <!-- Authors and Contributors (with skeleton) -->

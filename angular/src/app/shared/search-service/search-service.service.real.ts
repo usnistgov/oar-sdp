@@ -45,6 +45,7 @@ export class RealSearchService implements SearchService {
     "components.@type",
     "contactPoint.fn",
     "keyword",
+    "isPartOf.@id",
   ];
 
   operators = {
@@ -141,7 +142,11 @@ export class RealSearchService implements SearchService {
       );
     }
 
-    if (this.nlSearchInfo$.getValue() !== null) this.nlSearchInfo$.next(null);
+    // An SI search that cannot use SI (field syntax such as keyword=x) runs
+    // as a keyword search; say so instead of showing nothing.
+    const asKeywords =
+      this.searchQueryService.getResultsAiMode() && this.hasSearchText(query);
+    this.publishNlInfo(asKeywords ? { keywordSyntax: true } : null);
     return this.searchRecords(
       query,
       searchTaxonomyKey,
@@ -156,14 +161,16 @@ export class RealSearchService implements SearchService {
    * SI mode only applies to a plain free-text sentence: no key=value rows and
    * no taxonomy key. Facet filters are supported through the endpoint's
    * "refine" parameter, so a filter only forces the regular records search
-   * when it contains a field the SI endpoint does not accept.
+   * when it contains a field the SI endpoint does not accept. The mode is the
+   * one of the results page (its URL), not the switch, which only applies to
+   * the next submitted search.
    */
   private shouldUseNlSearch(
     query: SDPQuery,
     searchTaxonomyKey: string,
     filter?: string
   ): boolean {
-    if (!this.searchQueryService.getAiMode()) return false;
+    if (!this.searchQueryService.getResultsAiMode()) return false;
     if (!query || this.isEmpty(query.freeText)) return false;
     if (searchTaxonomyKey) return false;
     if (this.filterToRefineFacets(filter) === null) return false;
@@ -240,8 +247,8 @@ export class RealSearchService implements SearchService {
       };
       const refine = this.buildRefine(sortOrder, filter);
       if (refine) body.refine = refine;
-      // Clear stale interpretation chips while the new request is in flight
-      if (this.nlSearchInfo$.getValue() !== null) this.nlSearchInfo$.next(null);
+      // Replace the previous interpretation while the sentence is being read
+      this.publishNlInfo({ pending: true });
 
       return this.appConfig.getConfig().pipe(
         rxjsop.mergeMap((conf) =>
@@ -263,7 +270,8 @@ export class RealSearchService implements SearchService {
             "SI search failed; falling back to keyword search: " +
               (err && err.status ? "HTTP " + err.status : "network error")
           );
-          if (requestId === this.nlRequestSeq) this.nlSearchInfo$.next(null);
+          if (requestId === this.nlRequestSeq)
+            this.publishNlInfo({ fallback: "llm_unavailable" });
           return this.searchRecords(
             query,
             searchTaxonomyKey,
@@ -295,11 +303,26 @@ export class RealSearchService implements SearchService {
   }
 
   /**
-   * Watch the nl2filter info ({fallback, interpretation}) of the latest SI
-   * search; emits null whenever the current results are not SI results.
+   * Watch what the latest search says about SI: null when there is nothing
+   * to say (keyword results), {pending: true} while SI reads the sentence,
+   * {keywordSyntax: true} when an SI search ran as a keyword search, or the
+   * response's nl2filter block ({fallback, interpretation, filterId}).
    */
   watchNlSearchInfo(): Observable<any> {
     return this.nlSearchInfo$.asObservable();
+  }
+
+  private publishNlInfo(info: any): void {
+    if (!_.isEqual(this.nlSearchInfo$.getValue(), info))
+      this.nlSearchInfo$.next(info);
+  }
+
+  private hasSearchText(query: SDPQuery): boolean {
+    if (!query) return false;
+    if (!this.isEmpty(query.freeText)) return true;
+    return (query.queryRows || []).some(
+      (row) => !this.isEmpty(row.fieldText) && !this.isEmpty(row.fieldValue)
+    );
   }
 
   /**
@@ -548,28 +571,31 @@ export class RealSearchService implements SearchService {
   }
 
   /**
-   * Navigate to the search page with given search value. Submitting the
-   * search that is already on screen is not a navigation (the router ignores
-   * it), so that case asks the results page to run the search again instead.
+   * Navigate to the search page with given search value. SI searches carry
+   * "mode=si" so the link reproduces them. Submitting the search that is
+   * already on screen is not a navigation (the router ignores it), so that
+   * case asks the results page to run the search again instead.
    * @param searchValue
    * @param url
    */
   public search(searchValue: string, url?: string): void {
-    let params: NavigationExtras = {
-      queryParams: {
-        q: searchValue,
-      },
-    };
+    const queryParams: any = { q: searchValue };
+    if (this.searchQueryService.getAiMode()) queryParams.mode = "si";
+    const params: NavigationExtras = { queryParams };
 
     const target = this.router.serializeUrl(
       this.router.createUrlTree(["/search"], params)
     );
     if (target === this.router.url) {
-      this.searchRerun$.next();
+      this.rerunSearch();
       return;
     }
 
     this.router.navigate(["/search"], params);
+  }
+
+  rerunSearch(): void {
+    this.searchRerun$.next();
   }
 
   watchSearchRerun(): Observable<void> {

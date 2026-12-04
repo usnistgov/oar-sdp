@@ -124,6 +124,36 @@ describe("FiltersComponent", () => {
       expect(fetchAll).not.toHaveBeenCalled();
     });
 
+    it("lists collections and shows Science Theme as Collection, filtering by id and type", () => {
+      const filters: string[] = [];
+      service.watchFilterString().subscribe((f: string) => filters.push(f));
+      service.lastSearchResponse$.next({
+        ResultData: searchResult,
+        FacetParams: { topics: "topic.level1" },
+        Facets: {
+          topics: [],
+          resourceTypes: [{ type: "nrda:ScienceTheme", count: 1 }],
+          components: [],
+          authors: [],
+          keywords: [],
+          collections: [
+            { id: "ark:/88434/pdr0-0001", title: "Forensics Science Data", count: 31 },
+          ],
+        },
+      });
+
+      expect(labels(component.resourceTypesWithCount)).toEqual(["Collection-1"]);
+      const collections = component.collectionsTree[0].children;
+      expect(labels(collections)).toEqual(["Forensics Science Data-31"]);
+
+      component.selectedCollectionsNode = [collections[0]];
+      component.selectedResourceTypeNode = [component.resourceTypesWithCount[0]];
+      component.filterResults();
+      expect(filters[filters.length - 1]).toBe(
+        "@type=ScienceTheme&isPartOf.@id=ark:/88434/pdr0-0001"
+      );
+    });
+
     it("keeps counting records when a keyword block comes without that filter", () => {
       const fetchAll = jest.spyOn(service, "fetchAllForFacetCounts");
       service.lastSearchResponse$.next({

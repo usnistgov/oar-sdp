@@ -443,6 +443,26 @@ export class SearchQueryService {
     }
 
     /**
+     * Mode of the search shown on the results page, taken from its URL
+     * ("mode=si"). The switch above (getAiMode) is what the next submitted
+     * search will use; paging and filtering keep the mode of the results on
+     * screen, so they always agree with the URL.
+     */
+    private _resultsAiMode: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false);
+
+    public _watchResultsAiMode(subscriber) {
+        return this._resultsAiMode.subscribe(subscriber);
+    }
+
+    public getResultsAiMode(): boolean {
+        return this._resultsAiMode.value;
+    }
+
+    public setResultsAiMode(enabled: boolean) {
+        if (this._resultsAiMode.value !== enabled) this._resultsAiMode.next(enabled);
+    }
+
+    /**
      * Look up field type
      * @param fieldValue - input field value
      */

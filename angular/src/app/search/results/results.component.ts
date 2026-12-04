@@ -108,6 +108,7 @@ export class ResultsComponent implements OnInit {
   isFilterZero: boolean = false;
   // Active filter tokens parsed from currentFilter for UI tag display when filter-zero state occurs
   activeFilterTags: { raw: string; label: string }[] = [];
+  private collectionTitles: { [id: string]: string } = {};
 
   constructor(
     @Inject(SEARCH_SERVICE) private searchService: SearchService,
@@ -402,7 +403,7 @@ export class ResultsComponent implements OnInit {
     // Show skeletons, except during SI searches (which can take a few seconds):
     // there we keep the previous results visible until the new ones arrive.
     const keepPreviousResults =
-      this.searchQueryService.getAiMode() &&
+      this.searchQueryService.getResultsAiMode() &&
       !!(this.searchResults && this.searchResults.length);
     if (!keepPreviousResults) this.dataReady = false;
 
@@ -435,6 +436,7 @@ export class ResultsComponent implements OnInit {
         (searchResults) => {
           that.searchResults = searchResults.ResultData;
           that.totalItems = searchResults.ResultCount;
+          this.rememberCollectionTitles(searchResults);
           that.resultStatus = this.RESULT_STATUS.success;
           this.lastErrorDetail = "";
           that.searchService.setTotalItems(that.totalItems);
@@ -486,14 +488,29 @@ export class ResultsComponent implements OnInit {
         .split(",")
         .filter((v) => !!v)
         .map((v) => {
+          if (key === "isPartOf.@id") return this.collectionTitles[v] || v;
           // If token has no space but is CamelCase or PascalCase from our emitted patterns, expand with startCase
           if (/^[A-Za-z]+$/.test(v) && v.toLowerCase() !== v) {
-            return _.startCase(v); // DataPublication -> Data Publication
+            return v === "ScienceTheme" ? "Collection" : _.startCase(v); // DataPublication -> Data Publication
           }
           return v;
         });
       return { raw: seg, label: tokens.join(", ") };
     });
+  }
+
+  /**
+   * Collection ids -> titles from the response's facet counts (either
+   * endpoint), so active filter tags can name a collection instead of its id.
+   */
+  private rememberCollectionTitles(resp: any) {
+    const facets = resp?.Facets || {};
+    for (const c of facets.collections || []) {
+      if (c && c.id) this.collectionTitles[c.id] = c.title || c.id;
+    }
+    for (const c of facets["isPartOf.@id"] || []) {
+      if (c && c.value) this.collectionTitles[c.value] = c.label || c.value;
+    }
   }
 
   /** Remove a single filter segment and re-run search without full reset */
@@ -679,7 +696,8 @@ export class ResultsComponent implements OnInit {
 
     // Add spaces between camel case words
     const result = secondPart.replace(/([a-z])([A-Z])/g, "$1 $2");
-    return result;
+    // Science Theme records are the collection portals
+    return result === "Science Theme" ? "Collection" : result;
   }
 
   isPdrLink(link: string): boolean {

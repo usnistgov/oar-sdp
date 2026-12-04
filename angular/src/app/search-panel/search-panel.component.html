@@ -93,7 +93,7 @@
         </p-autoComplete>
         <span
           class="p-inputgroup-addon search-addon"
-          (click)="hideAllHelp(); search(searchValue, searchTaxonomyKey)"
+          (click)="search(searchValue, searchTaxonomyKey)"
         >
           <i class="pi pi-search"></i>
         </span>
@@ -102,15 +102,6 @@
           (click)="clearSearchBox()"
         >
           <i class="pi pi-times"></i>
-        </span>
-        <span
-          class="p-inputgroup-addon search-addon search-addon--info"
-          (click)="toggleExamplesPanel()"
-          tabindex="0"
-          role="button"
-          (keydown)="onInfoKeydown($event)"
-        >
-          <i class="pi pi-info-circle"></i>
         </span>
         <span
           class="p-inputgroup-addon search-addon search-addon--ai"
@@ -143,46 +134,6 @@
         </span>
       </div>
 
-      <div class="ai-banner" *ngIf="aiMode && homePage" role="status">
-        <div class="ai-banner__body">
-          <strong>SI search is on.</strong>
-          <span *ngIf="aiFallbackMessage">{{ aiFallbackMessage }}</span>
-          <span
-            class="ai-banner__chips"
-            *ngIf="!aiFallbackMessage && aiInterpretation.length"
-          >
-            <span
-              class="ai-chip"
-              [class.ai-chip--overridden]="item.overridden"
-              [attr.title]="
-                item.overridden
-                  ? 'Replaced by the filter you selected'
-                  : null
-              "
-              *ngFor="let item of aiInterpretation"
-            >
-              <span class="ai-chip__key">{{ item.label }}</span
-              >{{ item.value }}
-            </span>
-          </span>
-          <ng-container *ngIf="!aiFallbackMessage && !aiInterpretation.length">
-            <span>Describe what you're looking for in plain English.</span>
-            <button
-              type="button"
-              class="ai-banner__example"
-              title="Use this example"
-              (click)="setSearchValue(aiPlaceHolderText[0])"
-            >
-              <span class="ai-banner__example-label">Try</span>
-              <em>{{ aiPlaceHolderText[0] }}</em>
-            </button>
-          </ng-container>
-        </div>
-        <button type="button" class="ai-banner__off" (click)="toggleAiMode()">
-          Turn off
-        </button>
-      </div>
-
       <div
         style="width: 100%; text-align: left; color: rgb(255, 162, 162)"
         *ngIf="queryStringError"
@@ -190,88 +141,72 @@
       ></div>
 
       <div class="search-subbar" [class.search-subbar--compact]="!homePage">
-        <!-- Compact SI strip (results page): one slim line with the
-             interpretation, expandable for the full explanation. -->
+        <!-- Results page: what SI did with the search on screen -->
         <div
-          class="ai-strip"
-          *ngIf="aiMode && !homePage"
+          class="si-row"
+          *ngIf="siRowState as state"
           role="status"
-          (keydown.escape)="aiDetailsOpen = false"
+          aria-live="polite"
         >
-          <button
-            type="button"
-            class="ai-strip__toggle"
-            aria-haspopup="true"
-            [attr.aria-expanded]="aiDetailsOpen"
-            title="SI search details"
-            (click)="aiDetailsOpen = !aiDetailsOpen"
-          >
+          <span class="si-badge" [class.si-badge--off]="!aiMode">
             <svg
-              class="ai-icon"
               viewBox="0 0 24 24"
-              width="14"
-              height="14"
+              width="12"
+              height="12"
               aria-hidden="true"
+              focusable="false"
             >
               <path
                 fill="currentColor"
                 d="M9.5 3l1.7 4.8L16 9.5l-4.8 1.7L9.5 16l-1.7-4.8L3 9.5l4.8-1.7L9.5 3zm8 8l1 2.9 2.9 1-2.9 1-1 2.9-1-2.9-2.9-1 2.9-1 1-2.9zM17 2l.7 1.8L19.5 4.5l-1.8.7L17 7l-.7-1.8-1.8-.7 1.8-.7L17 2z"
               />
             </svg>
-            <span>SI on</span>
-            <span class="ai-strip__chevron" [class.is-open]="aiDetailsOpen"
-              >&#9662;</span
-            >
-          </button>
-          <span class="ai-strip__msg" *ngIf="aiFallbackMessage">{{
-            aiFallbackMessage
-          }}</span>
-          <span
-            class="ai-banner__chips"
-            *ngIf="!aiFallbackMessage && aiInterpretation.length"
-          >
-            <span
-              class="ai-chip"
-              [class.ai-chip--overridden]="item.overridden"
-              [attr.title]="
-                item.overridden
-                  ? 'Replaced by the filter you selected'
-                  : null
-              "
-              *ngFor="let item of aiInterpretation"
-            >
-              <span class="ai-chip__key">{{ item.label }}</span
-              >{{ item.value }}
-            </span>
+            SI
           </span>
-
-          <div class="ai-strip__panel" *ngIf="aiDetailsOpen">
-            <p class="ai-strip__panel-text">
-              <strong>SI search is on.</strong>
-              Describe what you're looking for in plain English.
-            </p>
-            <button
-              type="button"
-              class="ai-banner__example"
-              title="Use this example"
-              (click)="aiDetailsOpen = false; setSearchValue(aiPlaceHolderText[0])"
+          <ng-container [ngSwitch]="state">
+            <span *ngSwitchCase="'idle'" class="si-row__text si-row__text--muted"
+              >SI search</span
             >
-              <span class="ai-banner__example-label">Try</span>
-              <em>{{ aiPlaceHolderText[0] }}</em>
-            </button>
-            <button
-              type="button"
-              class="ai-banner__off"
-              (click)="toggleAiMode()"
+            <span *ngSwitchCase="'pending'" class="si-row__text si-row__text--pending"
+              >Reading your request<span class="si-dots" aria-hidden="true"
+                ><i></i><i></i><i></i></span
+            ></span>
+            <ng-container *ngSwitchCase="'interpreted'">
+              <span class="si-row__label">Understood as</span>
+              <span class="si-chips">
+                <span
+                  class="si-chip"
+                  [class.si-chip--overridden]="item.overridden"
+                  [attr.title]="
+                    item.overridden ? 'Replaced by the filter you selected' : null
+                  "
+                  *ngFor="let item of aiInterpretation"
+                  ><span class="si-chip__key">{{ item.label }}</span
+                  >{{ item.value }}</span
+                >
+              </span>
+            </ng-container>
+            <span *ngSwitchCase="'fallback'" class="si-row__text">{{
+              aiFallbackMessage
+            }}</span>
+            <span *ngSwitchCase="'keyword-syntax'" class="si-row__text"
+              >Your search uses field syntax, so it ran as a keyword
+              search.</span
             >
-              Turn off SI search
-            </button>
-          </div>
+            <span *ngSwitchCase="'apply-si'" class="si-row__text"
+              >Turned on. Press Enter to ask this in plain English.</span
+            >
+            <span *ngSwitchCase="'apply-keyword'" class="si-row__text"
+              >Turned off. Press Enter to search these words as keywords.</span
+            >
+          </ng-container>
         </div>
 
         <sdp-search-tips
           [compact]="!homePage"
+          [mode]="aiMode ? 'si' : 'keyword'"
           (exampleSelected)="useTipExample($event)"
+          (keywordSearchRequested)="useKeywordSearch()"
         ></sdp-search-tips>
       </div>
     
@@ -301,105 +236,6 @@
       -->
     </div>
   </div>
-
-  <p-dialog
-    class="examples-dialog"
-    [header]="aiMode ? 'SI Search Examples' : 'Search Examples'"
-    [(visible)]="examplesDialogVisible"
-    [modal]="true"
-    [dismissableMask]="true"
-    [style]="{ width: 'min(760px, 92vw)' }"
-    (onHide)="closeExamples()"
-  >
-    <div class="examples-dialog__body" *ngIf="aiMode">
-      <p class="examples-dialog__hint">
-        Just write what you want in plain English. SI search turns your request
-        into filters for the NIST catalog. Click any example to prefill the
-        search bar.
-      </p>
-      <div class="examples-dialog__table">
-        <p-table [value]="aiExamples" class="p-datatable">
-          <ng-template pTemplate="header">
-            <tr>
-              <th>Ask like this</th>
-              <th>What SI search will look for</th>
-            </tr>
-          </ng-template>
-          <ng-template pTemplate="body" let-ex>
-            <tr>
-              <td>
-                <a
-                  class="examples"
-                  (click)="$event.preventDefault(); setSearchValue(ex.query)"
-                  >{{ ex.query }}</a
-                >
-              </td>
-              <td>{{ facetsText(ex) }}</td>
-            </tr>
-          </ng-template>
-        </p-table>
-      </div>
-      <div class="examples-dialog__actions">
-        <button
-          pButton
-          type="button"
-          label="Use keyword search"
-          class="p-button-text"
-          (click)="toggleAiMode()"
-        ></button>
-        <button
-          pButton
-          type="button"
-          label="Close"
-          icon="pi pi-times"
-          class="p-button-text"
-          (click)="closeExamples()"
-        ></button>
-      </div>
-    </div>
-    <div class="examples-dialog__body" *ngIf="!aiMode">
-      <p class="examples-dialog__hint">
-        Click any example to prefill the search bar. Use logical operators and
-        field qualifiers to craft precise queries tailored to the NIST catalog.
-      </p>
-      <div class="examples-dialog__table">
-        <p-table [value]="syntaxRules" class="p-datatable">
-          <ng-template pTemplate="header">
-            <tr>
-              <th>Search Criteria</th>
-              <th>Keyword Examples</th>
-              <th>Description</th>
-            </tr>
-          </ng-template>
-          <ng-template pTemplate="body" let-rule>
-            <tr>
-              <td>{{ rule.criteria }}</td>
-              <td>
-                <a
-                  class="examples"
-                  (click)="
-                    $event.preventDefault(); setSearchValue(rule.example)
-                  "
-                  >{{ rule.example }}</a
-                >
-              </td>
-              <td>{{ rule.description }}</td>
-            </tr>
-          </ng-template>
-        </p-table>
-      </div>
-      <div class="examples-dialog__actions">
-        <button
-          pButton
-          type="button"
-          label="Close"
-          icon="pi pi-times"
-          class="p-button-text"
-          (click)="closeExamples()"
-        ></button>
-      </div>
-    </div>
-  </p-dialog>
 
   <p-overlayPanel #op1 [dismissable]="true" [showCloseIcon]="false">
     <div class="p-grid">

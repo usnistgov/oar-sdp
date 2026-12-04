@@ -39,6 +39,8 @@ import { ReadVarExpr } from "@angular/compiler";
 import { find } from "./autocomplete";
 // import fetch from "cross-fetch";
 import { MessageService } from "primeng/api";
+import { SI_EXAMPLES } from "./si-examples";
+import { SearchTipsComponent } from "./search-tips/search-tips.component";
 
 @Component({
   selector: "app-search-panel",
@@ -78,7 +80,6 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
   visible: boolean = false;
   parsed_data_headers: any;
   parsed_data: string[][];
-  syntaxRules: { criteria: string; example: string; description: string }[];
   @Input()
   set editmode(val: any) {
     this._editmode = val;
@@ -104,10 +105,8 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
   mobHeight: number;
   mobWidth: number;
   placeholder: string = "Search...";
-  showExampleStatus: boolean = false;
   searchBottonWith: string = "10%";
   breadcrumb_top: string = "6em";
-  examplesDialogVisible = false;
   placeHolderText: string[] = [
     "Artificial Intelligence",
     "Kinetics database",
@@ -117,56 +116,13 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
     "Interatomic Potentials",
   ];
   // SI search mode: users type plain English instead of keyword syntax.
+  // aiMode is the switch (used by the next submitted search); resultsAiMode
+  // is the mode of the results on screen, taken from the URL.
   aiMode: boolean = false;
-  aiExamples: { query: string; facets: { label: string; value: string }[] }[] =
-    [
-      {
-        query:
-          "Entropy datasets, 2019 to 2023, by Jack Smith or Jane Doe",
-        facets: [
-          { label: "Topic", value: "entropy" },
-          { label: "Type", value: "Datasets" },
-          { label: "Years", value: "2019 – 2023" },
-          { label: "Author", value: "Jack Smith, Jane Doe" },
-        ],
-      },
-      {
-        query: "Reference data for gallium",
-        facets: [
-          { label: "Topic", value: "gallium" },
-          { label: "Type", value: "Reference data" },
-        ],
-      },
-      {
-        query: "Recent publications on machine learning in materials science",
-        facets: [
-          { label: "Topic", value: "machine learning, materials science" },
-          { label: "Type", value: "Publications" },
-          { label: "Sorted by", value: "Most recent" },
-        ],
-      },
-      {
-        query: "Data for analyzing X-ray diffraction data",
-        facets: [
-          { label: "Topic", value: "X-ray diffraction" },
-          { label: "Type", value: "Datasets" },
-        ],
-      },
-      {
-        query: "Standard reference materials for steel published since 2022",
-        facets: [
-          { label: "Topic", value: "steel" },
-          { label: "Type", value: "Reference materials" },
-          { label: "Years", value: "2022 onward" },
-        ],
-      },
-    ];
-
-  aiPlaceHolderText: string[] = this.aiExamples.map((e) => e.query);
+  resultsAiMode: boolean = false;
+  aiPlaceHolderText: string[] = SI_EXAMPLES.map((e) => e.query);
   // nl2filter info of the latest SI search ({fallback, interpretation})
   aiNlInfo: any = null;
-  // Compact strip (results page): whether the details dropdown is open
-  aiDetailsOpen = false;
   private readonly aiFallbackMessages: { [key: string]: string } = {
     disabled:
       "SI search is temporarily unavailable — showing standard results for your words.",
@@ -182,6 +138,7 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
       "No records matched that interpretation — showing standard results for your words.",
   };
   private aiModeSub: Subscription;
+  private resultsAiModeSub: Subscription;
   private aiNlInfoSub: Subscription;
   private placeholderSub: Subscription;
   inputStyle = {};
@@ -212,6 +169,7 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
   enhancedSearchButtonColor: string = "gray";
 
   @ViewChild("field") fieldElement: ElementRef;
+  @ViewChild(SearchTipsComponent) searchTips: SearchTipsComponent;
   @ViewChild("field2") queryName: ElementRef;
 
   // injected as ViewChilds so that this class can call its public functions
@@ -265,33 +223,6 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
       });
     };
 
-    this.syntaxRules = [
-      {
-        criteria: "Individual terms",
-        example: "analytical chemistry",
-        description:
-          "Records that include either “analytical” or “chemistry” are returned (case insensitive).",
-      },
-      {
-        criteria: "Phrase",
-        example: '"analytical chemistry"',
-        description:
-          "Records that contain the phrase “analytical Chemistry” (the two words adjacent to each other in that order) will be returned (case insensitive).",
-      },
-      {
-        criteria: "Key-Value pair",
-        example: "contactPoint.fn=Levine",
-        description:
-          "Records whose field, contactPoint.fn, contains “Levine” are returned.",
-      },
-      {
-        criteria: "Logical Operation: AND, OR",
-        example: "keyword=chemistry AND topic.tag=physics",
-        description:
-          'Search Results will match the keyword “chemistry” AND topic “physics”. Available operators are AND and OR (all caps). To search words "AND" or "OR", put them in quotes. Operators can only appear between key-value pairs.',
-      },
-    ];
-
     this.searchService._watchQueryValue((queryObj) => {
       if (
         queryObj &&
@@ -304,9 +235,11 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
       }
     });
 
+    // "View Examples" elsewhere on the page opens the Search tips popup
     this.searchQueryService._watchShowExamples((showExample) => {
-      this.showExampleStatus = showExample;
-      this.changeState(showExample);
+      if (!showExample) return;
+      this.searchQueryService.setShowExamples(false);
+      setTimeout(() => this.searchTips?.open());
     });
 
     // Init search box size and breadcrumb position
@@ -317,6 +250,9 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
       i = 0;
       this.placeholder = this.currentPlaceholders[0];
     });
+    this.resultsAiModeSub = this.searchQueryService._watchResultsAiMode(
+      (enabled: boolean) => (this.resultsAiMode = enabled)
+    );
     this.aiNlInfoSub = this.searchService
       .watchNlSearchInfo()
       .subscribe((info) => {
@@ -339,6 +275,7 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.aiModeSub?.unsubscribe();
+    this.resultsAiModeSub?.unsubscribe();
     this.aiNlInfoSub?.unsubscribe();
     this.placeholderSub?.unsubscribe();
   }
@@ -376,8 +313,31 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
     );
   }
 
-  facetsText(example: { facets: { label: string; value: string }[] }): string {
-    return example.facets.map((f) => `${f.label}: ${f.value}`).join(" · ");
+  /**
+   * What the line under the search bar says on the results page, or null to
+   * hide it. A switch that disagrees with the results on screen applies to
+   * the next search, so the line says how to apply it.
+   */
+  get siRowState():
+    | "apply-si"
+    | "apply-keyword"
+    | "idle"
+    | "pending"
+    | "interpreted"
+    | "fallback"
+    | "keyword-syntax"
+    | null {
+    if (this.homePage) return null;
+    if (this.aiMode !== this.resultsAiMode)
+      return this.aiMode ? "apply-si" : "apply-keyword";
+    if (!this.resultsAiMode) return null;
+    const info = this.aiNlInfo;
+    if (!info) return "idle";
+    if (info.pending) return "pending";
+    if (info.keywordSyntax) return "keyword-syntax";
+    if (this.aiFallbackMessage) return "fallback";
+    if (this.aiInterpretation.length) return "interpreted";
+    return "idle";
   }
 
   get currentPlaceholders(): string[] {
@@ -386,9 +346,11 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
 
   toggleAiMode() {
     this.searchQueryService.setAiMode(!this.aiMode);
-    this.aiDetailsOpen = false;
-    this.closeExamples();
     document.getElementById("searchinput")?.focus();
+  }
+
+  useKeywordSearch() {
+    if (this.aiMode) this.toggleAiMode();
   }
 
   onAiToggleKeydown(event: KeyboardEvent) {
@@ -417,49 +379,6 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
     }
 
     // this.getTextWidth();
-  }
-
-  /**
-   * Show/hide syntax rules
-   */
-  changeState(status: boolean) {
-    this.showExampleStatus = status;
-    this.examplesDialogVisible = status;
-    this.currentState = this.showExampleStatus ? "final" : "initial";
-  }
-
-  /**
-   * Hide syntax rules and field lookup help
-   */
-  hideAllHelp() {
-    this.showExampleStatus = false;
-    this.currentState = "initial";
-    this.examplesDialogVisible = false;
-    this.searchQueryService.setShowExamples(false);
-  }
-
-  showExamplesPanel() {
-    this.searchQueryService.setShowExamples(true);
-    this.currentState = "final";
-  }
-
-  toggleExamplesPanel() {
-    const nextState = !this.examplesDialogVisible;
-    this.searchQueryService.setShowExamples(nextState);
-  }
-
-  onInfoKeydown(event: KeyboardEvent) {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      this.toggleExamplesPanel();
-    }
-  }
-
-  closeExamples() {
-    this.examplesDialogVisible = false;
-    this.showExampleStatus = false;
-    this.currentState = "initial";
-    this.searchQueryService.setShowExamples(false);
   }
 
   /**
@@ -605,7 +524,6 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
   setSearchValue(popupValue: string) {
     this._searchValue = popupValue;
     this.onSearchValueChange();
-    this.closeExamples();
   }
 
   /**

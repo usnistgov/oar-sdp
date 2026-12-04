@@ -30,7 +30,7 @@ import {
 } from "@angular/animations";
 // (removed take/filter imports after simplifying aggregation logic)
 
-type FacetValue = { value: string; count: number };
+type FacetValue = { value: string; count: number; label?: string };
 // Counts the backend computed over the whole matched set, whichever endpoint answered
 type ServerFacets = {
   topics: FacetValue[];
@@ -38,6 +38,12 @@ type ServerFacets = {
   components: FacetValue[];
   authors: FacetValue[];
   keywords: FacetValue[];
+  collections: FacetValue[];
+};
+
+// "Science Theme" records are the collection portals; users know them as collections
+const RESOURCE_TYPE_LABELS: { [type: string]: string } = {
+  "Science Theme": "Collection",
 };
 
 @Component({
@@ -102,6 +108,8 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
   selectedThemesNode: any[] = [];
 
   componentsTree: TreeNode[] = [];
+  collectionsTree: TreeNode[] = [];
+  selectedCollectionsNode: any[] = [];
   resourceTypeTree: TreeNode[] = [];
   resultStatus: string;
   RESULT_STATUS = {
@@ -446,7 +454,17 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  /** Type of Resource node: shown with its friendly label, filtered by its type name. */
+  private resourceTypeNode(type: string, count: number): TreeNode {
+    return {
+      label: (RESOURCE_TYPE_LABELS[type] || type) + "-" + count,
+      data: type,
+      key: type, // fix unselectable filters in primeng 17
+    };
+  }
+
   private buildFacetCounts(data: any[], finalPass: boolean = true) {
+    this.collectionsTree = [];
     this.themesWithCount = [];
     this.componentsWithCount = [];
     this.keywords = this.collectKeywords(data);
@@ -479,6 +497,10 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
         components: values(facets["components.@type"], "value"),
         authors: values(facets["contactPoint.fn"], "value"),
         keywords: values(facets["keyword"], "value"),
+        collections: values(facets["isPartOf.@id"], "value").map((entry, i) => ({
+          ...entry,
+          label: facets["isPartOf.@id"][i]?.label || entry.value,
+        })),
       };
     }
     // /records counts topics by their first level. Only a backend that also names a
@@ -497,6 +519,12 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
       components: types(facets.components),
       authors: values(facets.authors, "name"),
       keywords: values(facets.keywords, "keyword"),
+      collections: values(facets.collections, "id").map((entry) => ({
+        ...entry,
+        label:
+          (facets.collections || []).find((c: any) => c.id === entry.value)?.title ||
+          entry.value,
+      })),
     };
   }
 
@@ -514,11 +542,24 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
     this.themesWithCount = facets.topics.map((e) => node(e.value, e.count));
     this.showMoreLink = this.themesWithCount.length > 5;
     this.resourceTypesWithCount = facets.resourceTypes
-      .map((e) => node(_.startCase(e.value), e.count))
+      .map((e) => this.resourceTypeNode(_.startCase(e.value), e.count))
       .filter((n) => n.data.toLowerCase() !== "dataset");
     this.componentsWithCount = facets.components
       .map((e) => node(_.startCase(e.value), e.count))
       .filter((n) => this.showComponents.includes(n.data));
+    // Node data is the collection id (the filter value); the label is its title
+    this.collectionsTree = facets.collections.length
+      ? [{
+          label: "Collection -",
+          expanded: true,
+          key: "Collection",
+          children: facets.collections.map((e) => ({
+            label: (e.label || e.value).replace(/-/g, "\u2011") + "-" + e.count,
+            data: e.value,
+            key: e.value,
+          })),
+        }]
+      : [];
     this.authors = facets.authors.map((e) => e.value);
     // Keyword values may hold several keywords separated by semicolons
     this.keywords = _.uniq(_.flatMap(facets.keywords, (e) => e.value.split(";")));
@@ -663,6 +704,15 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
 
     lFilterString = this.removeEndingComma(lFilterString);
 
+    // Collections
+    const collectionIds = this.selectedCollectionsNode
+      .filter((n: any) => n && n.data && n.data !== "undefined" && n.key !== "Collection")
+      .map((n: any) => n.data);
+    if (collectionIds.length) {
+      if (lFilterString != "") lFilterString += "&";
+      lFilterString += "isPartOf.@id=" + collectionIds.join(",");
+    }
+
     // Authors and contributors
     if (this.selectedAuthor.length > 0) {
       if (lFilterString != "") lFilterString += "&";
@@ -762,6 +812,10 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
       this.selectedComponentsNode = compNodes;
       this.selectedComponents = compNodes.map(n => n.data);
     }
+    // Apply collections (isPartOf.@id)
+    if(typeMap['isPartOf.@id']){
+      this.selectedCollectionsNode = findNodes(this.collectionsTree, [...new Set(typeMap['isPartOf.@id'])], false);
+    }
     // Apply authors (contactPoint.fn)
     if(typeMap['contactPoint.fn']){
       // Direct value list; maintain selectedAuthor array used by filterResults()
@@ -782,6 +836,7 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedComponentsNode = [];
     this.selectedResourceType = [];
     this.selectedResourceTypeNode = [];
+    this.selectedCollectionsNode = [];
     this.selectedAuthor = [];
     this.selectedKeywords = [];
     // leave authors/keywords for now; extend as needed
@@ -957,6 +1012,7 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedComponentsNode = [];
     this.selectedResourceType = [];
     this.selectedResourceTypeNode = [];
+    this.selectedCollectionsNode = [];
     this.selectedAuthorDropdown = false;
 
     // Do not rebuild facet trees here. That caused transient state where counts / ordering changed
@@ -1027,11 +1083,7 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
         this.resourceTypesAllArray,
         _.partial(_.isEqual, res.value)
       )["true"];
-      this.resourceTypesWithCount.push({
-        label: res.label + "-" + count,
-        data: res.value,
-        key: res.value, // fix unselectable filters in primeng 17
-      });
+      this.resourceTypesWithCount.push(this.resourceTypeNode(res.value, count));
     }
   }
 

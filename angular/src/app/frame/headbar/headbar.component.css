@@ -46,6 +46,15 @@
   margin-right: .5rem;
   display: inline-flex;
   flex-direction: column;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.logo-text:hover,
+.logo-text:focus {
+  color: #ffffff;
+  text-decoration: none;
+  opacity: 0.85;
 }
 
 :host {

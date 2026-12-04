@@ -46,10 +46,25 @@
     <p class="tips-text" aria-live="off" *ngIf="!compact">
       <ng-container *ngFor="let tip of [tips[index]]">
         <span class="tips-tip">
+          <svg
+            *ngIf="isSi"
+            class="tips-si-icon"
+            viewBox="0 0 24 24"
+            width="13"
+            height="13"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              fill="currentColor"
+              d="M9.5 3l1.7 4.8L16 9.5l-4.8 1.7L9.5 16l-1.7-4.8L3 9.5l4.8-1.7L9.5 3zm8 8l1 2.9 2.9 1-2.9 1-1 2.9-1-2.9-2.9-1 2.9-1 1-2.9zM17 2l.7 1.8L19.5 4.5l-1.8.7L17 7l-.7-1.8-1.8-.7 1.8-.7L17 2z"
+            />
+          </svg>
           {{ tip.lead }}
           <button
             type="button"
             class="tips-example"
+            [class.tips-example--prose]="isSi"
             title="Use this example"
             (click)="selectExample(tip.example)"
           >
@@ -88,7 +103,9 @@
   cdkTrapFocus
 >
   <div class="tips-modal-header">
-    <h2 id="tips-modal-title" class="tips-modal-title">Search Tips</h2>
+    <h2 id="tips-modal-title" class="tips-modal-title">
+      {{ isSi ? "SI Search Tips" : "Search Tips" }}
+    </h2>
     <button
       #closeButton
       type="button"
@@ -113,7 +130,120 @@
     </button>
   </div>
 
-  <div class="tips-modal-body">
+  <div class="tips-modal-body" *ngIf="isSi">
+    <div class="tips-modal-section">
+      <svg
+        class="tips-modal-icon"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          fill="currentColor"
+          d="M9.5 3l1.7 4.8L16 9.5l-4.8 1.7L9.5 16l-1.7-4.8L3 9.5l4.8-1.7L9.5 3zm8 8l1 2.9 2.9 1-2.9 1-1 2.9-1-2.9-2.9-1 2.9-1 1-2.9zM17 2l.7 1.8L19.5 4.5l-1.8.7L17 7l-.7-1.8-1.8-.7 1.8-.7L17 2z"
+        />
+      </svg>
+      <h3 class="tips-modal-heading">Ask in plain English</h3>
+      <p class="tips-modal-text">
+        Describe what you're looking for the way you would to a colleague. SI
+        search reads your sentence and turns it into filters: topic, kind of
+        resource, author, years and sort order.
+      </p>
+    </div>
+
+    <div class="tips-modal-divider" aria-hidden="true"></div>
+
+    <div class="tips-modal-section">
+      <svg
+        class="tips-modal-icon"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M4 6h16v2H4V6Zm0 5h16v2H4v-2Zm0 5h10v2H4v-2Z"
+          fill="currentColor"
+        />
+      </svg>
+      <h3 class="tips-modal-heading">Try one of these</h3>
+      <ul class="tips-modal-si-examples">
+        <li *ngFor="let example of siExamples">
+          <button
+            type="button"
+            class="tips-example tips-example--light tips-example--prose"
+            (click)="selectExample(example.query, true)"
+          >
+            {{ example.query }}
+          </button>
+          <span class="tips-modal-looks-for">{{ looksFor(example) }}</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="tips-modal-divider" aria-hidden="true"></div>
+
+    <div class="tips-modal-section">
+      <svg
+        class="tips-modal-icon"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M12 5C7 5 3.27 8.11 2 12c1.27 3.89 5 7 10 7s8.73-3.11 10-7c-1.27-3.89-5-7-10-7Zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"
+          fill="currentColor"
+        />
+      </svg>
+      <h3 class="tips-modal-heading">Check how it was read</h3>
+      <p class="tips-modal-text">
+        Above the results, SI shows what it understood from your sentence. If
+        it missed something, rephrase it, or narrow the results with the
+        filters on the left. Sharing the page link shares the same SI search.
+      </p>
+    </div>
+
+    <div class="tips-modal-divider" aria-hidden="true"></div>
+
+    <div class="tips-modal-section">
+      <svg
+        class="tips-modal-icon"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M10.5 3a7.5 7.5 0 0 1 5.96 12.05l4.74 4.75-1.4 1.4-4.75-4.74A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"
+          fill="currentColor"
+        />
+      </svg>
+      <h3 class="tips-modal-heading">Prefer exact keywords?</h3>
+      <p class="tips-modal-text">
+        Keyword search matches your words exactly and supports field searches
+        such as <code>contactPoint.fn=Levine</code> with AND and OR. Switch
+        with the SI button in the search bar.
+      </p>
+      <button
+        type="button"
+        class="tips-modal-action"
+        (click)="requestKeywordSearch()"
+      >
+        Switch to keyword search
+      </button>
+    </div>
+  </div>
+
+  <div class="tips-modal-body" *ngIf="!isSi">
     <div class="tips-modal-section">
       <svg
         class="tips-modal-icon"

@@ -310,6 +310,77 @@
   background: #e3e6ec;
 }
 
+/* Plain-English examples (SI mode) read as text, not as code */
+.tips-example--prose {
+  padding: 2px 9px;
+  border-radius: 9999px;
+  font: inherit;
+  font-style: italic;
+}
+
+.tips-example--light.tips-example--prose {
+  padding: 5px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.tips-si-icon {
+  margin: 0 3px -2px 0;
+}
+
+.tips-modal-text code {
+  color: #000c1f;
+  font: 13px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.tips-modal-si-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tips-modal-si-examples li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.tips-modal-looks-for {
+  padding-left: 12px;
+  font-size: 12px;
+  line-height: 18px;
+  color: rgba(0, 12, 31, 0.55);
+}
+
+.tips-modal-action {
+  margin-top: 4px;
+  padding: 7px 14px;
+  border: 1px solid #000c1f;
+  border-radius: 9999px;
+  background: #fff;
+  color: #000c1f;
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.tips-modal-action:hover {
+  background: #000c1f;
+  color: #fff;
+}
+
+.tips-modal-action:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #000c1f;
+}
+
 @keyframes tips-backdrop-in {
   from {
     opacity: 0;

@@ -14,6 +14,9 @@ import {
 } from "@angular/common/http";
 import { CUSTOM_ELEMENTS_SCHEMA } from "@angular/core";
 import { SEARCH_SERVICE } from "../shared/search-service";
+import { SearchQueryService } from "../shared/search-query/search-query.service";
+import { ActivatedRoute } from "@angular/router";
+import { BehaviorSubject } from "rxjs";
 
 describe("SearchComponent", () => {
   let searchCompService: SearchComponent;
@@ -262,4 +265,59 @@ describe("SearchComponent", () => {
       "@type": ["nrdp:PublicDataResource"],
     },
   ];
+});
+
+describe("SearchComponent URL mode", () => {
+  let params: BehaviorSubject<any>;
+  let queries: SearchQueryService;
+  let service: any;
+
+  beforeEach(waitForAsync(() => {
+    params = new BehaviorSubject<any>({ q: "reference data for gallium", mode: "si" });
+    TestBed.configureTestingModule({
+      declarations: [SearchComponent],
+      schemas: [NO_ERRORS_SCHEMA, CUSTOM_ELEMENTS_SCHEMA],
+      imports: [
+        RouterTestingModule,
+        MockModule,
+        BrowserAnimationsModule,
+        ToastrModule.forRoot(),
+      ],
+      providers: [
+        { provide: ActivatedRoute, useValue: { queryParams: params } },
+        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+    queries = TestBed.inject(SearchQueryService);
+    service = TestBed.inject(SEARCH_SERVICE as any);
+    queries.setAiMode(false);
+  }));
+
+  afterEach(() => {
+    queries.setAiMode(false);
+    queries.setResultsAiMode(false);
+  });
+
+  it("opens a shared SI link in SI mode and re-runs when only the mode changes", () => {
+    const rerun = jest.spyOn(service, "rerunSearch");
+    const fixture = TestBed.createComponent(SearchComponent);
+    fixture.detectChanges();
+    expect(queries.getResultsAiMode()).toBe(true);
+    expect(queries.getAiMode()).toBe(true);
+    expect(rerun).not.toHaveBeenCalled();
+
+    // Back to the keyword version of the same words
+    params.next({ q: "reference data for gallium" });
+    expect(queries.getResultsAiMode()).toBe(false);
+    expect(queries.getAiMode()).toBe(false);
+    expect(rerun).toHaveBeenCalledTimes(1);
+
+    // New words: the results component starts that search itself
+    params.next({ q: "entropy", mode: "si" });
+    expect(rerun).toHaveBeenCalledTimes(1);
+
+    fixture.destroy();
+    expect(queries.getResultsAiMode()).toBe(false);
+  });
 });
