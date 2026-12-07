@@ -5,22 +5,13 @@ body {
   padding: 0;
 }
 
-/* Sticky footer. On short pages (Help, API) the footer used to sit right under the content, with
-   the black body showing below it. Now the footer always sits at the bottom of the window. */
-
-/* The app shell is at least one window tall. */
-.layout-container {
+/* Keep the footer out of view on short pages (Help, API). The main content area is always at least
+   one window tall, so the footer only shows after scrolling down. */
+#main-content {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh; /* mobile browsers: ignore the collapsing address bar */
-}
-
-/* The main content area takes the spare height, which pushes the footer down. */
-#main-content {
-  display: flex;
-  flex-direction: column;
-  flex: 1 0 auto;
 }
 
 /* Paint only the spare height white. The area itself stays transparent because the search hero
