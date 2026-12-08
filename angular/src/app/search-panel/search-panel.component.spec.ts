@@ -127,6 +127,28 @@ describe("SearchPanelComponent", () => {
         expect(row().querySelector(".si-chip").textContent).toContain("gallium");
       });
 
+      it("folds 'Also matching' entries behind +N more and opens them on click", () => {
+        show({
+          fallback: null,
+          interpretation: [
+            { label: "Collection", value: "CHIPS METIS Data" },
+            { label: "Topic", value: "advanced packaging" },
+            { label: "Also matching topics", value: "Advanced Packaging" },
+            { label: "Also matching keywords", value: "advanced packaging, advanced packaging research" },
+          ],
+        });
+        const chips = () =>
+          Array.from(row().querySelectorAll(".si-chip")).map((c: any) => c.textContent.trim());
+        expect(chips()).toEqual(["CollectionCHIPS METIS Data", "Topicadvanced packaging"]);
+        const more = row().querySelector(".si-more");
+        expect(more.textContent).toContain("+2 more");
+
+        more.click();
+        fixture.detectChanges();
+        expect(chips().length).toBe(4);
+        expect(row().querySelector(".si-more").textContent).toContain("Show less");
+      });
+
       it("explains fallbacks and searches that ran as keywords", () => {
         show({ fallback: "rate_limited", interpretation: [] });
         expect(row().textContent).toContain("SI search is busy right now");

@@ -144,6 +144,7 @@
         <!-- Results page: what SI did with the search on screen -->
         <div
           class="si-row"
+          [class.si-row--open]="siChipsOpen && siRowState === 'interpreted'"
           *ngIf="siRowState as state"
           role="status"
           aria-live="polite"
@@ -173,17 +174,32 @@
             ></span>
             <ng-container *ngSwitchCase="'interpreted'">
               <span class="si-row__label">Understood as</span>
-              <span class="si-chips">
+              <span class="si-chips" [class.si-chips--open]="siChipsOpen">
                 <span
                   class="si-chip"
                   [class.si-chip--overridden]="item.overridden"
+                  [class.si-chip--secondary]="item.secondary"
                   [attr.title]="
-                    item.overridden ? 'Replaced by the filter you selected' : null
+                    item.overridden
+                      ? 'Replaced by the filter you selected'
+                      : item.label + ': ' + item.value
                   "
-                  *ngFor="let item of aiInterpretation"
+                  *ngFor="let item of siChipsOpen ? aiInterpretation : aiPrimaryInterpretation"
                   ><span class="si-chip__key">{{ item.label }}</span
                   >{{ item.value }}</span
                 >
+                <button
+                  type="button"
+                  class="si-more"
+                  *ngIf="aiHiddenCount > 0"
+                  [attr.aria-expanded]="siChipsOpen"
+                  (click)="siChipsOpen = !siChipsOpen"
+                >
+                  {{ siChipsOpen ? "Show less" : "+" + aiHiddenCount + " more" }}
+                  <span class="si-more__chevron" [class.is-open]="siChipsOpen"
+                    >&#9662;</span
+                  >
+                </button>
               </span>
             </ng-container>
             <span *ngSwitchCase="'fallback'" class="si-row__text">{{

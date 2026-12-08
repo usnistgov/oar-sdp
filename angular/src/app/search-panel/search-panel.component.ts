@@ -120,6 +120,9 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
   // is the mode of the results on screen, taken from the URL.
   aiMode: boolean = false;
   resultsAiMode: boolean = false;
+  // Results page: whether every "Understood as" chip is shown
+  siChipsOpen = false;
+  private static readonly SI_MAX_CHIPS = 3;
   aiPlaceHolderText: string[] = SI_EXAMPLES.map((e) => e.query);
   // nl2filter info of the latest SI search ({fallback, interpretation})
   aiNlInfo: any = null;
@@ -257,6 +260,8 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
       .watchNlSearchInfo()
       .subscribe((info) => {
         this.aiNlInfo = info;
+        // Each new interpretation starts folded
+        this.siChipsOpen = false;
       });
     const source = timer(1000, 2000);
     this.placeholderSub = source.subscribe(() => {
@@ -288,6 +293,7 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
     label: string;
     value: string;
     overridden: boolean;
+    secondary: boolean;
   }[] {
     const items = this.aiNlInfo?.interpretation;
     if (!Array.isArray(items)) return [];
@@ -297,7 +303,20 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
         label: String(item.label),
         value: String(item.value),
         overridden: item.overridden === true,
+        // "Also matching ..." entries only widen the search; they can wait behind "+N more"
+        secondary: /^also\b/i.test(String(item.label)),
       }));
+  }
+
+  /** The chips shown on the folded line: the main ones, at most SI_MAX_CHIPS. */
+  get aiPrimaryInterpretation() {
+    return this.aiInterpretation
+      .filter((item) => !item.secondary)
+      .slice(0, SearchPanelComponent.SI_MAX_CHIPS);
+  }
+
+  get aiHiddenCount(): number {
+    return this.aiInterpretation.length - this.aiPrimaryInterpretation.length;
   }
 
   /**
