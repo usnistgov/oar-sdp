@@ -272,7 +272,14 @@
               </a>
             </ng-template>
             <ng-template pTemplate="icons">
-              <p-tag>{{ clearResultItemType(resultItem["@type"][0]) }}</p-tag>
+              <span
+                class="record-type"
+                *ngIf="clearResultItemType(resultItem['@type'][0]) as type"
+                [title]="recordTypeTitle(type)"
+              >
+                <i class="pi {{ recordTypeIcon(type) }}" aria-hidden="true"></i>
+                {{ type }}
+              </span>
             </ng-template>
 
             <div

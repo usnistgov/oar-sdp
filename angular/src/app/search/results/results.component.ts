@@ -694,6 +694,24 @@ export class ResultsComponent implements OnInit {
     this.searchQueryService.setShowExamples(true);
   }
 
+  /** Icon for a record type label on the result card */
+  recordTypeIcon(type: string): string {
+    const icons: { [type: string]: string } = {
+      "Data Publication": "pi-file",
+      "Public Data Resource": "pi-database",
+      "SRD": "pi-verified",
+      "Collection": "pi-folder",
+      "Software Publication": "pi-code",
+      "Dataset": "pi-table",
+    };
+    return icons[type] || "pi-tag";
+  }
+
+  /** Full name for abbreviated record types (shown as a tooltip) */
+  recordTypeTitle(type: string): string {
+    return type === "SRD" ? "Standard Reference Data" : type;
+  }
+
   // Function to clear the resultItem type
   clearResultItemType(type: string): string {
     // Extract the second part after the colon
