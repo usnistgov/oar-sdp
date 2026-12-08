@@ -304,6 +304,15 @@ export class ResultsComponent implements OnInit {
     this.searchSubscription = this.search(null, 1, this.itemsPerPage);
   }
 
+  /** First and last record number on the current page (1-based) */
+  get rangeStart(): number {
+    return (Math.max(this.currentPage, 1) - 1) * this.itemsPerPage + 1;
+  }
+
+  get rangeEnd(): number {
+    return Math.min(Math.max(this.currentPage, 1) * this.itemsPerPage, this.totalItems);
+  }
+
   /**
    * Request the given page of the search result
    * @param currentPage - page requested. If missing, this.currentPage will be used.

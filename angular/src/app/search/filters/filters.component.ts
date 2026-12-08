@@ -622,6 +622,20 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
     this.searching = false;
   }
 
+  /** How many filter values are selected, for the header badge. */
+  get activeFilterCount(): number {
+    const picked = (nodes: any[]) =>
+      (nodes || []).filter((n: any) => n && n.data && n.data !== "undefined").length;
+    return (
+      picked(this.selectedThemesNode) +
+      picked(this.selectedResourceTypeNode) +
+      picked(this.selectedComponentsNode) +
+      picked(this.selectedCollectionsNode) +
+      (this.selectedAuthor || []).length +
+      (this.selectedKeywords || []).length
+    );
+  }
+
   /**
    * Form the filter string and refresh the result page
    */

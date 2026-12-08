@@ -193,39 +193,26 @@
   </div>
 
   <div>
-    <!-- Top bar -->
+    <!-- Top bar: how many records, the pager, and view options -->
+    <div class="results-toolbar-host">
     <div
-      style="
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        width: 100%;
-      "
+      class="results-toolbar"
+      *ngIf="resultStatus == RESULT_STATUS.success && totalItems > 0"
     >
-      <!-- Records Found -->
-      <div style="flex: 1; display: flex; justify-content: flex-start">
-        <span
-          [ngClass]="{ 'p-tag': true, 'p-tag-custom': true }"
-          styleClass="p-tag-custom"
-          style="margin-top: 10px"
-          *ngIf="resultStatus == RESULT_STATUS.success && totalItems > 0"
-          icon="pi pi-list"
+      <div class="results-summary" aria-live="polite">
+        <span class="results-summary__count">{{ totalItems | number }}</span>
+        <span class="results-summary__label">{{
+          totalItems === 1 ? "record" : "records"
+        }}</span>
+        <span class="results-summary__range" *ngIf="totalItems > itemsPerPage"
+          >{{ rangeStart | number }}–{{ rangeEnd | number }}</span
         >
-          <span
-            class="border-circle w-2rem h-2rem flex align-items-center justify-content-center"
-          >
-            {{ totalItems }}
-          </span>
-          <span class="ml-2 font-medium mr-3"> records found </span>
-        </span>
       </div>
-
-      <!-- Pagination -->
 
       <div
         id="pagination"
-        *ngIf="resultStatus == RESULT_STATUS.success && totalItems > 0 && mobWidth >= 641"
-        style="margin-top: 0px"
+        class="results-toolbar__pager"
+        *ngIf="mobWidth >= 641"
       >
         <app-pagination
           [totalItems]="totalItems"
@@ -235,35 +222,18 @@
         ></app-pagination>
       </div>
 
-      <!-- Customize View -->
-      <div
-        style="
-          flex: 1;
-          display: flex;
-          justify-content: flex-end;
-          margin-right: 10px;
-        "
-      >
-        <div
-          [ngClass]="flexgrow(1)"
-          *ngIf="resultStatus == RESULT_STATUS.success && totalItems > 0"
+      <div class="results-toolbar__actions">
+        <button
+          type="button"
+          class="toolbar-button"
+          id="controlBtn"
+          (click)="op1.toggle($event)"
         >
-          <div [ngClass]="flexgrow(1)">
-            <a
-              pButton
-              class="customize-button"
-              style="position: relative; top: 5px"
-              id="controlBtn"
-              size="small"
-              [ngStyle]="{ float: customizeViewPosition() }"
-              label="Customize View"
-              icon="faa faa-cog"
-              iconPos="left"
-              (click)="op1.toggle($event)"
-            ></a>
-          </div>
-        </div>
+          <i class="pi pi-sliders-h" aria-hidden="true"></i>
+          <span>Customize view</span>
+        </button>
       </div>
+    </div>
     </div>
 
     <div
@@ -504,65 +474,58 @@
   <p-overlayPanel
     #op1
     for="controlBtn"
-    [showCloseIcon]="true"
-    [style]="{ 'background-color': '#F8F9F9' }"
+    styleClass="customize-panel"
     [appendTo]="'body'"
+    [baseZIndex]="6000"
   >
-    <div class="lbl-display-fields">
-      <b style="color: black">Display Fields</b>
-      <span
-        class="link-text"
-        style="float: right"
-        (click)="$event.preventDefault(); resetSelectedFields()"
-        ><i class="faa faa-refresh"></i> Reset</span
-      >
+    <div class="customize">
+      <section class="customize__section">
+        <div class="customize__head">
+          <h3 class="customize__title">Show on each result</h3>
+          <button
+            type="button"
+            class="customize__reset"
+            title="Back to the default fields and sort"
+            (click)="resetSelectedFields()"
+          >
+            <i class="pi pi-refresh" aria-hidden="true"></i>
+            Reset
+          </button>
+        </div>
+        <div class="customize__options">
+          <p-checkbox
+            class="customize__option customize__option--all"
+            inputId="customize-all"
+            label="All fields"
+            [binary]="true"
+            [(ngModel)]="allChecked"
+            (onChange)="selectAllFields()"
+          ></p-checkbox>
+          <p-checkbox
+            *ngFor="let field of displayFields"
+            class="customize__option"
+            inputId="customize-{{ field }}"
+            name="{{ field }}"
+            value="{{ field }}"
+            label="{{ field }}"
+            [(ngModel)]="selectedFields"
+            (onChange)="updateFields()"
+          ></p-checkbox>
+        </div>
+      </section>
+
+      <section class="customize__section">
+        <h3 class="customize__title">Sort by</h3>
+        <p-dropdown
+          styleClass="customize__sort"
+          panelStyleClass="customize-sort-panel"
+          [options]="filterableFields"
+          [(ngModel)]="sortItemKey"
+          placeholder="Choose a field"
+          appendTo="body"
+          (onChange)="sortByFields()"
+        ></p-dropdown>
+      </section>
     </div>
-    <div style="text-align: left; margin-top: 10px">
-      <p-checkbox
-        class="select-all-label"
-        [(ngModel)]="allChecked"
-        label="Select All"
-        (onChange)="selectAllFields()"
-        [(ngModel)]="selectedFields"
-      ></p-checkbox>
-    </div>
-    <div *ngFor="let field of displayFields" style="text-align: left">
-      <p-checkbox
-        inputId="{{ field }}"
-        name="{{ field }}"
-        class="label"
-        value="{{ field }}"
-        label="{{ field }}"
-        [(ngModel)]="selectedFields"
-        (onChange)="updateFields()"
-      >
-      </p-checkbox>
-    </div>
-    <div
-      class="lbl-display-fields"
-      style="color: black; margin-top: 10px; margin-bottom: 10px"
-    >
-      <b>Sort Results</b> <br />
-    </div>
-    <div class="pb-4">
-      <p-dropdown
-        [options]="filterableFields"
-        [(ngModel)]="sortItemKey"
-        placeholder="Select a field..."
-        (onChange)="sortByFields()"
-        [style]="{
-          width: '200px',
-          display: 'flex',
-          'align-items': 'center',
-          'background-color': '#000',
-          height: '40px',
-          'font-weight': '400',
-          'font-style': 'italic',
-          float: 'left'
-        }"
-      >
-      </p-dropdown>
-    </div>
-    <div class="EmptyBox20"></div>
   </p-overlayPanel>
 </div>

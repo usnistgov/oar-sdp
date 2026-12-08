@@ -3,30 +3,97 @@
 }
 
 #filterHeader {
-  background-color: black;
-  border-bottom: 0.5px solid #e6e6e6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
-  padding: 0.625em;
-  box-shadow: inset -2px 0 16px -9px rgba(0, 0, 0, 0.5);
+  min-height: 52px;
+  padding: 10px 12px 10px 20px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border-bottom: 1px solid #eceef2;
 }
 
-#filtersLabel {
-  color: black;
-  font-weight: 900;
-  text-decoration: none;
+.filters-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  color: #05070c;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.filters-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: #05070c;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#clear-all {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: #05070c;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+#clear-all:hover {
+  background: #f3f4f7;
+}
+
+.filters-collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid #e3e6ec;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #05070c;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.filters-title + .filters-collapse,
+#clear-all + .filters-collapse {
+  margin-left: 0;
+}
+
+.filters-collapse:hover {
+  background: #f3f4f7;
+  border-color: #05070c;
+}
+
+#clear-all:focus-visible,
+.filters-collapse:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #05070c;
 }
 
 .spinner {
   position: relative;
   width: 100%;
   margin-top: 2em;
-}
-
-#clear-all {
-  float: right;
-  font-weight: 900;
-  vertical-align: middle;
-  color: #ffffff;
 }
 
 #activeFilter {
@@ -339,3 +406,39 @@
 :host ::ng-deep .p-tree { max-height: none !important; }
 /* Apply sticky to first node inside the new wrapper more reliably */
 :host ::ng-deep .topics-scroll #themes .p-tree-root-children > li.p-treenode:first-child > .p-treenode-content { position: sticky; top:0; z-index:3; background:#fff; }
+
+/* Facet counts: quiet neutral pills instead of green tags */
+:host ::ng-deep .p-tree .p-tag {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background: #eef0f4;
+  color: #05070c;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+
+:host ::ng-deep .p-tree .p-treenode-content {
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
+}
+
+:host ::ng-deep .p-tree .p-treenode-children .p-treenode-content:hover {
+  background: #f6f7f9;
+}
+
+/* Checked boxes read as checked at a glance */
+:host ::ng-deep .p-tree .p-checkbox .p-checkbox-box {
+  border-radius: 5px;
+}
+
+:host ::ng-deep .p-tree .p-checkbox .p-checkbox-box.p-highlight {
+  background-color: #05070c !important;
+  border-color: #05070c !important;
+}
+
+:host ::ng-deep .p-tree .p-checkbox .p-checkbox-box.p-highlight .p-checkbox-icon {
+  color: #ffffff;
+}

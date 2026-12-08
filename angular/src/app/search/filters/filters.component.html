@@ -19,42 +19,34 @@
     <div style="padding: 0px">
       <!-- Filter header -->
       <div id="filterHeader" *ngIf="!mobileMode && isActive">
-        <a
-          *ngIf="!mobileMode"
-          id="filtersLabel"
-          class="btn-sm collapsed in"
-          (click)="setFilterWidth()"
-          data-toggle="collapse"
-          style="
-            border-color: #025277;
-            color: #fff;
-            padding: 0em;
-            border: 0em;
-            cursor: pointer;
-          "
-          data-target="#demo"
-          ><span *ngIf="filterWidthNum > 170">Filters </span
-          ><i
-            [ngClass]="getFilterImgClass()"
-            style="zoom: 100%; color: #fff; cursor: pointer"
-          ></i
-        ></a>
-
-        <a
-          *ngIf="!mobileMode"
-          href="#"
-          id="clear-all"
-          data-toggle="tooltip"
-          title="Clear all filters"
-          (click)="$event.preventDefault(); clearFilters()"
-        >
-          <i
-            style="vertical-align: middle; zoom: 70%; margin-right: 0.3em"
-            class="faa faa-remove"
+        <span class="filters-title" *ngIf="filterWidthNum > 170">
+          Filters
+          <span
+            class="filters-count"
+            *ngIf="activeFilterCount > 0"
+            [attr.aria-label]="activeFilterCount + ' active filters'"
+            >{{ activeFilterCount }}</span
           >
-          </i
-          ><span *ngIf="filterWidthNum > 170">Clear All</span></a
+        </span>
+        <button
+          type="button"
+          id="clear-all"
+          *ngIf="activeFilterCount > 0 && filterWidthNum > 170"
+          title="Clear all filters"
+          (click)="clearFilters()"
         >
+          Clear all
+        </button>
+        <button
+          type="button"
+          id="filtersLabel"
+          class="filters-collapse"
+          title="Hide filters"
+          aria-label="Hide filters"
+          (click)="setFilterWidth()"
+        >
+          <i [ngClass]="getFilterImgClass()" aria-hidden="true"></i>
+        </button>
       </div>
 
       <!-- Filter body -->
