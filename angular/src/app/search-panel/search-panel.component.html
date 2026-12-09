@@ -188,19 +188,19 @@
                   ><span class="si-chip__key">{{ item.label }}</span
                   >{{ item.value }}</span
                 >
-                <button
-                  type="button"
-                  class="si-more"
-                  *ngIf="aiHiddenCount > 0"
-                  [attr.aria-expanded]="siChipsOpen"
-                  (click)="siChipsOpen = !siChipsOpen"
-                >
-                  {{ siChipsOpen ? "Show less" : "+" + aiHiddenCount + " more" }}
-                  <span class="si-more__chevron" [class.is-open]="siChipsOpen"
-                    >&#9662;</span
-                  >
-                </button>
               </span>
+              <button
+                type="button"
+                class="si-more"
+                *ngIf="aiHiddenCount > 0"
+                [attr.aria-expanded]="siChipsOpen"
+                (click)="siChipsOpen = !siChipsOpen"
+              >
+                {{ siChipsOpen ? "Show less" : "+" + aiHiddenCount + " more" }}
+                <span class="si-more__chevron" [class.is-open]="siChipsOpen"
+                  >&#9662;</span
+                >
+              </button>
             </ng-container>
             <span *ngSwitchCase="'fallback'" class="si-row__text">{{
               aiFallbackMessage

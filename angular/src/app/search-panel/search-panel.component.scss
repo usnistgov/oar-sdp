@@ -504,6 +504,7 @@ body .p-highlight {
 
 /* Open: every chip, wrapped onto as many lines as needed, values in full */
 .si-chips--open {
+  flex: 0 1 auto;
   flex-wrap: wrap;
   overflow: visible;
 }
@@ -516,6 +517,7 @@ body .p-highlight {
 /* "+N more" / "Show less": an outlined chip so it reads as a control */
 .si-more {
   flex: none;
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 6px;
