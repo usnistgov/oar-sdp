@@ -159,6 +159,12 @@
   background: white;
   color: var(--nist-blue-default);
 }
+/* A row of buttons in a page's text ({ "buttons": [...] } in the JSON file). */
+.info-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
 .info-page a.info-button-outline:hover {
   background: var(--science-theme-background-light2);
   color: var(--nist-blue-dark);

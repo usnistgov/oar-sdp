@@ -1,0 +1,23 @@
+{
+  "title": "Help",
+  "cards": [
+    {
+      "title": "Comments or questions",
+      "icon": "envelope",
+      "body": [
+        "For comments or questions, please contact the support team at",
+        { "email": "datasupport@nist.gov" }
+      ]
+    },
+    {
+      "title": "NIST internal data publication",
+      "icon": "building",
+      "body": [
+        "For NIST internal data publication issues, please use the ITAC service portal for assistance."
+      ]
+    }
+  ],
+  "closing": [
+    "Thank you,\nNIST Public Data Repository"
+  ]
+}

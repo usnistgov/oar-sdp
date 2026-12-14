@@ -1,54 +1,40 @@
+<!-- The text comes from assets/site-constants/pages/help.json; see shared/info-page/info-page-content.ts. -->
 <div class="info-page">
   <!-- Page heading -->
   <header class="info-section help-header">
     <p-breadcrumb [model]="breadcrumbItems"></p-breadcrumb>
-    <h1 class="info-title">Help</h1>
+    <h1 class="info-title">{{ page?.title || "Help" }}</h1>
+    @if (page?.intro) {
+      <div [sdpInfoHtml]="page!.intro" sdpInfoHtmlClass="info-lead"></div>
+    }
   </header>
 
-  <!-- Contact options -->
-  <div class="info-section info-cards">
-    <section class="info-card" aria-labelledby="help-questions-title">
-      <div class="info-card-head">
-        <span class="info-card-icon" aria-hidden="true"><i class="pi pi-envelope"></i></span>
-        <h2 id="help-questions-title">Comments or questions</h2>
+  @if (page) {
+    <!-- Contact options -->
+    @if (page.cards.length) {
+      <div class="info-section info-cards">
+        @for (card of page.cards; track $index) {
+          <section class="info-card" [attr.aria-labelledby]="'help-card-' + $index">
+            <div class="info-card-head">
+              <span class="info-card-icon" aria-hidden="true"><i class="pi" [ngClass]="'pi-' + card.icon"></i></span>
+              <h2 [id]="'help-card-' + $index">{{ card.title }}</h2>
+            </div>
+            <div class="info-card-body" [sdpInfoHtml]="card.html"></div>
+          </section>
+        }
       </div>
-      <div class="info-card-body">
-        <p>For comments or questions, please contact the support team at</p>
-        <div class="help-email">
-          <a class="info-button" href="mailto:datasupport@nist.gov?Subject=SDP"
-             (click)="gaService.gaTrackEvent('Email', $event, 'Comments or questions')">
-            <i class="pi pi-envelope" aria-hidden="true"></i>
-            datasupport&#64;nist.gov
-          </a>
-          <button type="button" class="help-copy" (click)="copyEmail()"
-                  [attr.aria-label]="copied ? 'Email address copied' : 'Copy email address'"
-                  [title]="copied ? 'Copied' : 'Copy email address'">
-            <i class="pi" [class.pi-copy]="!copied" [class.pi-check]="copied" aria-hidden="true"></i>
-          </button>
-          <span class="info-sr-only" aria-live="polite">{{ copied ? "Email address copied" : "" }}</span>
-        </div>
-      </div>
-    </section>
+    }
 
-    <section class="info-card" aria-labelledby="help-internal-title">
-      <div class="info-card-head">
-        <span class="info-card-icon" aria-hidden="true"><i class="pi pi-building"></i></span>
-        <h2 id="help-internal-title">NIST internal data publication</h2>
-      </div>
-      <div class="info-card-body">
-        <p>
-          For NIST internal data publication issues, please use the ITAC service portal for
-          assistance.
-        </p>
-      </div>
-    </section>
-  </div>
-
-  <!-- Sign-off -->
-  <div class="info-section">
-    <p class="help-signoff">
-      Thank you,<br />
-      NIST Public Data Repository
-    </p>
-  </div>
+    <!-- Sign-off -->
+    @if (page.closing) {
+      <div class="info-section" [sdpInfoHtml]="page.closing" sdpInfoHtmlClass="help-signoff"></div>
+    }
+  } @else if (failed) {
+    <div class="info-section">
+      <p>
+        This page could not be loaded. Please try again later, or email
+        <a href="mailto:datasupport@nist.gov?subject=SDP">datasupport&#64;nist.gov</a>.
+      </p>
+    </div>
+  }
 </div>

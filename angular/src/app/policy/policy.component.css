@@ -11,6 +11,15 @@
   gap: 3rem;
   align-items: center;
 }
+/* The intro text now sits in a wrapper, which makes its paragraph the last one and drops its bottom
+   space. Keep that space so the logos stay centered on the text as before. */
+.policy-intro .info-lead:last-child {
+  margin-bottom: 0.85rem;
+}
+/* No picture: the text takes the full width. */
+.policy-intro-text-only {
+  grid-template-columns: minmax(0, 1fr);
+}
 :host ::ng-deep .policy-figure {
   display: block;
   cursor: zoom-in;

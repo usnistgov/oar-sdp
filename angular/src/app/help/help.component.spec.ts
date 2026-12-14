@@ -14,6 +14,7 @@ import {
   withInterceptorsFromDi,
 } from "@angular/common/http";
 import { CUSTOM_ELEMENTS_SCHEMA } from "@angular/core";
+import { InfoHtmlDirective } from "../shared/info-page/info-html.directive";
 
 describe("HelpComponent", () => {
   let component: HelpComponent;
@@ -29,7 +30,7 @@ describe("HelpComponent", () => {
         HelpPageNotFoundComponent,
         HowAdvancedSearchComponent,
       ],
-      imports: [RouterTestingModule],
+      imports: [RouterTestingModule, InfoHtmlDirective],
       providers: [
         {
           provide: GoogleAnalyticsService,

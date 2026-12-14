@@ -1,0 +1,29 @@
+{
+  "title": "Policy",
+  "intro": [
+    "This NIST Science Data Portal and Public Data Repository operate in support of the <i>NIST Plan for Providing Access to Federally Funded Research</i> in accordance with government policy and law. The plan is documented through a series of Directives, referenced on the <a href=\"https://www.nist.gov/open\">Public Access to NIST Research</a> webpage."
+  ],
+  "image": {
+    "src": "./assets/images/Policy_Logos_2.png",
+    "alt": "Policy Logos"
+  },
+  "cards": [
+    {
+      "title": "Public data catalog",
+      "icon": "database",
+      "body": [
+        "NIST maintains an organization Enterprise Data Inventory (EDI) and generates a public data catalog complying with <a href=\"https://resources.data.gov/\">Federal Enterprise Data Resources</a> guidance. The NIST Public Data Repository includes this catalog as part of its core metadata. A <i>standard</i> machine-readable format, the <a href=\"https://resources.data.gov/schemas/dcat-us/v1.1/\">DCAT-US</a> (Project Open Data) metadata schema representation of this catalog is available <a href=\"https://www.nist.gov/sites/default/files/data.json\">here</a>. Additionally, this catalog is harvested and aggregated in the government <a href=\"https://data.gov/\">Data.gov</a> website as part of the Department of Commerce agency data collection."
+      ]
+    },
+    {
+      "title": "Open Government Data Act",
+      "icon": "book",
+      "body": [
+        "The Science Data Portal and Public Data Repository collectively serve NIST Open Data policy and exemplify capabilities supporting new public law, <a href=\"https://docs.house.gov/meetings/GO/GO00/20171102/106588/BILLS-115HR4174ih-FEBP.pdf\">Foundations for Evidence-Based Policymaking Act (115-435) Title II, Open Government Data Act (2019)</a>."
+      ]
+    }
+  ],
+  "closing": [
+    "As part of NIST strategic efforts to develop infrastructure supporting public access and discoverability to government research datasets, this page will be updated to reflect changes in content and services as they pertain to policy and law."
+  ]
+}

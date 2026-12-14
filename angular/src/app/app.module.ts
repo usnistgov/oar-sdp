@@ -23,6 +23,7 @@ import { TooltipModule } from "primeng/tooltip";
 import { AppConfig } from "./shared/config-service/config.service";
 import { AutoCompleteModule } from "primeng/autocomplete";
 import { AboutComponent } from "./about/about.component";
+import { InfoHtmlDirective } from "./shared/info-page/info-html.directive";
 // MARK: 08/21/2024: Disabled for now until rework
 // import { AdvSearchModule } from "./adv-search/adv_search.module";
 import { PolicyModule } from "./policy/policy.module";
@@ -89,6 +90,7 @@ enableProdMode();
         }),
         BrowserModule,
         GovBannerComponent,
+        InfoHtmlDirective,
         TreeModule,
         // OverlayPanelModule,
         // DataListModule,

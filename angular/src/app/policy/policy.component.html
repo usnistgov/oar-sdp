@@ -1,81 +1,55 @@
+<!-- The text comes from assets/site-constants/pages/policy.json; see shared/info-page/info-page-content.ts. -->
 <div class="info-page">
   <!-- Page heading and intro -->
-  <header class="info-section info-intro">
+  <header class="info-section" [class.info-intro]="page?.intro || page?.image">
     <p-breadcrumb [model]="breadcrumbItems"></p-breadcrumb>
-    <h1 class="info-title">Policy</h1>
+    <h1 class="info-title">{{ page?.title || "Policy" }}</h1>
 
-    <div class="policy-intro">
-      <p class="info-lead">
-        This NIST Science Data Portal and Public Data Repository operate in support of the
-        <i>NIST Plan for Providing Access to Federally Funded Research</i> in accordance with
-        government policy and law. The plan is documented through a series of Directives, referenced
-        on the
-        <a href="https://www.nist.gov/open" target="_blank" rel="noopener"
-           (click)="gaService.gaTrackEvent('outbound', $event, 'NIST Open Data')">Public Access to NIST Research</a>
-        webpage.
-      </p>
-      <p-image
-        src="./assets/images/Policy_Logos_2.png"
-        alt="Policy Logos"
-        [preview]="true"
-        styleClass="policy-figure"
-        imageClass="policy-figure-img"
-      />
-    </div>
+    @if (page?.intro || page?.image) {
+      <div class="policy-intro" [class.policy-intro-text-only]="!page?.image">
+        <div [sdpInfoHtml]="page!.intro" sdpInfoHtmlClass="info-lead"></div>
+        @if (page?.image; as image) {
+          <p-image
+            [src]="image.src"
+            [alt]="image.alt"
+            [preview]="true"
+            styleClass="policy-figure"
+            imageClass="policy-figure-img"
+          />
+        }
+      </div>
+    }
   </header>
 
-  <!-- Data catalog, and the law the portal supports -->
-  <div class="info-section info-cards policy-cards">
-    <section class="info-card" aria-labelledby="policy-catalog-title">
-      <div class="info-card-head">
-        <span class="info-card-icon" aria-hidden="true"><i class="pi pi-database"></i></span>
-        <h2 id="policy-catalog-title">Public data catalog</h2>
+  @if (page) {
+    <!-- Data catalog, and the law the portal supports -->
+    @if (page.cards.length) {
+      <div class="info-section info-cards policy-cards">
+        @for (card of page.cards; track $index) {
+          <section class="info-card" [attr.aria-labelledby]="'policy-card-' + $index">
+            <div class="info-card-head">
+              <span class="info-card-icon" aria-hidden="true"><i class="pi" [ngClass]="'pi-' + card.icon"></i></span>
+              <h2 [id]="'policy-card-' + $index">{{ card.title }}</h2>
+            </div>
+            <div class="info-card-body" [sdpInfoHtml]="card.html"></div>
+          </section>
+        }
       </div>
-      <div class="info-card-body">
-        <p>
-          NIST maintains an organization Enterprise Data Inventory (EDI) and generates a public data
-          catalog complying with
-          <a href="https://resources.data.gov/" target="_blank" rel="noopener"
-             (click)="gaService.gaTrackEvent('outbound', $event, 'Federal Data Resources')">Federal Enterprise Data Resources</a>
-          guidance. The NIST Public Data Repository includes this catalog as part of its core
-          metadata. A <i>standard</i> machine-readable format, the
-          <a href="https://resources.data.gov/schemas/dcat-us/v1.1/" target="_blank" rel="noopener"
-             (click)="gaService.gaTrackEvent('outbound', $event, 'DCAT-US')">DCAT-US</a>
-          (Project Open Data) metadata schema representation of this catalog is available
-          <a href="https://www.nist.gov/sites/default/files/data.json" target="_blank" rel="noopener"
-             (click)="gaService.gaTrackEvent('outbound', $event, 'NIST DATA.JSON')">here</a>.
-          Additionally, this catalog is harvested and aggregated in the government
-          <a href="https://data.gov/" target="_blank" rel="noopener"
-             (click)="gaService.gaTrackEvent('outbound', $event, 'Data.gov')">Data.gov</a>
-          website as part of the Department of Commerce agency data collection.
-        </p>
-      </div>
-    </section>
+    }
 
-    <section class="info-card" aria-labelledby="policy-law-title">
-      <div class="info-card-head">
-        <span class="info-card-icon" aria-hidden="true"><i class="pi pi-book"></i></span>
-        <h2 id="policy-law-title">Open Government Data Act</h2>
-      </div>
-      <div class="info-card-body">
-        <p>
-          The Science Data Portal and Public Data Repository collectively serve NIST Open Data policy
-          and exemplify capabilities supporting new public law,
-          <a href="https://docs.house.gov/meetings/GO/GO00/20171102/106588/BILLS-115HR4174ih-FEBP.pdf"
-             target="_blank" rel="noopener"
-             (click)="gaService.gaTrackEvent('download', $event, 'Open Government Data Act')">Foundations for Evidence-Based Policymaking Act (115-435) Title II, Open Government Data Act (2019)</a>.
-        </p>
-      </div>
-    </section>
-  </div>
-
-  <!-- Closing note -->
-  <aside class="info-section policy-note">
-    <i class="pi pi-info-circle" aria-hidden="true"></i>
-    <p>
-      As part of NIST strategic efforts to develop infrastructure supporting public access and
-      discoverability to government research datasets, this page will be updated to reflect changes
-      in content and services as they pertain to policy and law.
-    </p>
-  </aside>
+    <!-- Closing note -->
+    @if (page.closing) {
+      <aside class="info-section policy-note">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <div [sdpInfoHtml]="page.closing"></div>
+      </aside>
+    }
+  } @else if (failed) {
+    <div class="info-section">
+      <p>
+        This page could not be loaded. Please try again later, or email
+        <a href="mailto:datasupport@nist.gov?subject=SDP">datasupport&#64;nist.gov</a>.
+      </p>
+    </div>
+  }
 </div>

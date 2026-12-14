@@ -1,10 +1,12 @@
 import { Component, OnDestroy, OnInit } from "@angular/core";
-import { Clipboard } from "@angular/cdk/clipboard";
 import { MenuItem } from "primeng/api";
-import { GoogleAnalyticsService } from "../../shared/ga-service/google-analytics.service";
+import { Subscription } from "rxjs";
+import { InfoPageService } from "../../shared/info-page/info-page.service";
+import { InfoPageContent } from "../../shared/info-page/info-page-content";
 
 /**
- * Help page (served at /help and /contactus): how to reach the support team.
+ * Help page (served at /help and /contactus): how to reach the support team. The text is in
+ * assets/site-constants/pages/help.json so curators can change it without touching code.
  */
 @Component({
   selector: "app-contact-us",
@@ -12,16 +14,13 @@ import { GoogleAnalyticsService } from "../../shared/ga-service/google-analytics
   styleUrls: ["../../shared/info-page/info-page.css", "./contact-us.component.css"],
 })
 export class ContactUsComponent implements OnInit, OnDestroy {
-  readonly supportEmail = "datasupport@nist.gov";
   breadcrumbItems: MenuItem[];
-  /** True for a moment after the email address is copied, to swap the icon to a check. */
-  copied = false;
-  private copiedTimer?: ReturnType<typeof setTimeout>;
+  page?: InfoPageContent;
+  /** The text file could not be loaded; a short fallback message is shown. */
+  failed = false;
+  private sub?: Subscription;
 
-  constructor(
-    public gaService: GoogleAnalyticsService,
-    private clipboard: Clipboard,
-  ) {}
+  constructor(private pages: InfoPageService) {}
 
   ngOnInit() {
     this.breadcrumbItems = [
@@ -30,16 +29,13 @@ export class ContactUsComponent implements OnInit, OnDestroy {
       { label: "Home", routerLink: "/" },
       { label: "Help" },
     ];
-  }
-
-  copyEmail(): void {
-    if (!this.clipboard.copy(this.supportEmail)) return;
-    this.copied = true;
-    clearTimeout(this.copiedTimer);
-    this.copiedTimer = setTimeout(() => (this.copied = false), 2000);
+    this.sub = this.pages.load("help").subscribe({
+      next: (page) => (this.page = page),
+      error: () => (this.failed = true),
+    });
   }
 
   ngOnDestroy(): void {
-    clearTimeout(this.copiedTimer);
+    this.sub?.unsubscribe();
   }
 }

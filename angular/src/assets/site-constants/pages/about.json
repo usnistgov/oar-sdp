@@ -1,0 +1,53 @@
+{
+  "title": "About the Science Data Portal",
+  "intro": [
+    "This National Institute of Standards and Technology (NIST) <b>Science Data Portal</b> provides a user-friendly discovery and exploration tool for publicly available datasets at NIST. These data products are generated as part of the NIST mission, spanning multiple disciplines of scientific, engineering and technology research.",
+    "NIST's publicly available data sets showcase its commitment to providing accurate, well-curated measurements of physical properties, exemplified by the <a href=\"https://www.nist.gov/srd\">Standard Reference Data program</a>, as well as its commitment to advancing basic research."
+  ],
+  "certification": {
+    "eyebrow": "Trusted repository",
+    "title": "CoreTrustSeal certified",
+    "text": [
+      "The NIST Public Data Repository, the repository behind this portal, holds <b>CoreTrustSeal</b> certification. CoreTrustSeal is an international, community-based certification for trustworthy data repositories, awarded after an independent review of how a repository curates, preserves and provides access to its data."
+    ],
+    "link": "https://doi.org/10.34894/ERZ3NF",
+    "logo": "./assets/images/core-trust-seal-logo.png",
+    "logoAlt": "CoreTrustSeal certified repository",
+    "buttons": [
+      { "text": "View the certification", "link": "https://doi.org/10.34894/ERZ3NF" },
+      { "text": "Registry entry (re3data)", "link": "https://www.re3data.org/repository/r3d100013072", "outline": true }
+    ]
+  },
+  "cards": [
+    {
+      "title": "Cite and reuse",
+      "icon": "book",
+      "body": [
+        "For <a href=\"https://www.nist.gov/topics/data/public-access-nist-research/copyright-fair-use-and-licensing-statements-srd-data-and\">Fair Use</a> of these data, please include citation in your works including the Digital Object Identifier (DOI).",
+        "NIST DOIs are registered with the <a href=\"https://www.datacite.org\">DataCite organization</a> and provide globally unique persistent identifiers. The DOI also serves as a direct link to data <i>homepages</i> giving access to the full research publication description and underlying datasets."
+      ]
+    },
+    {
+      "title": "Built on open standards",
+      "icon": "globe",
+      "body": [
+        "This portal is designed with <a href=\"https://www.go-fair.org/fair-principles/\">FAIR principles</a> and best practice for the <a href=\"https://strategy.data.gov/\">Federal Data Strategy</a>.",
+        "See the <a href=\"/policy\">Policy page</a> for more details."
+      ]
+    },
+    {
+      "title": "Code on GitHub",
+      "icon": "github",
+      "body": [
+        "The code behind this portal is public in the USNISTGOV organization on GitHub, in the <a href=\"https://github.com/usnistgov/oar-developer\">oar-developer repository</a>."
+      ]
+    },
+    {
+      "title": "Questions?",
+      "icon": "question-circle",
+      "body": [
+        "For comments or questions, email <a href=\"mailto:datasupport@nist.gov\">datasupport@nist.gov</a>. The <a href=\"/help\">Help page</a> lists other ways to get support."
+      ]
+    }
+  ]
+}
