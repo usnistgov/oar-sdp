@@ -1,48 +1,53 @@
-/* Ensure grid columns stretch to fill available space */
-.container {
+/*
+ * Help (contact) page. The shared page layout (title, breadcrumb, cards) comes from
+ * shared/info-page/info-page.css; this file holds the Help-specific pieces.
+ */
+
+/* No intro paragraph here, so the title sits straight above the cards. */
+.help-header .info-title {
+  margin-bottom: 1.75rem;
+}
+
+/* The support address as the main action, with a copy button beside it. */
+.help-email {
   display: flex;
-  justify-content: center;
   flex-wrap: wrap;
-  margin-left: 3em;
-  margin-right: 2em;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
 }
-
-::ng-deep .p-panel-header {
-  background-color: black;
-  border-color: black;
-  color: #ffffff;
-  display: flex;
-  justify-content: space-between;
-}
-
-::ng-deep .p-panel-header a {
-  color: #ffffff;
-}
-
-::ng-deep .p-panel-content {
-  border-color: black;
-  background-color: #ffffff;
-  color: black;
-}
-
-
-.anchor-button {
-  border: 1px solid white; /* Set border color to black */
-  color: white; /* Set text color to black */
-  text-decoration: none; /* Remove underline */
-  margin-right: 10px;
-  text-align: left;
-  background-color: black; /* Set background color */
-  cursor: default;
-}
-
-::ng-deep .p-breadcrumb {
-  background-color: black;
-  border-color: white;
-  color: white;
+.help-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border: 1px solid var(--nist-blue-default);
+  border-radius: 999px;
+  background: white;
+  color: var(--nist-blue-default);
   cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.help-copy:hover {
+  background: var(--science-theme-background-light2);
+  color: var(--nist-blue-dark);
+}
+.help-copy:focus-visible {
+  outline: 2px solid var(--nist-blue-default);
+  outline-offset: 2px;
+}
+.help-copy .pi {
+  font-size: 0.95rem;
+  line-height: 1;
 }
 
-::host ::ng-deep .p-image-action {
-  flex: 0 0 20%;
+/* Sign-off under the cards. */
+.info-page .help-signoff {
+  margin-top: 2rem;
+  padding-left: 1rem;
+  border-left: 3px solid var(--info-line);
+  color: var(--info-muted);
+  font-style: italic;
 }

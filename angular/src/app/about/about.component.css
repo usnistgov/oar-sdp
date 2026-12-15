@@ -1,47 +1,135 @@
-/* Ensure grid columns stretch to fill available space */
-.container {
+/*
+ * About page. The shared page layout (title, breadcrumb, intro, buttons, cards) comes from
+ * shared/info-page/info-page.css; this file holds the intro row with the CoreTrustSeal badge.
+ */
+
+/* The intro text, with the CoreTrustSeal badge beside it on wide screens. */
+.about-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+/* 460px fits the badge's title and both buttons on one line each. */
+.about-top.has-cts {
+  grid-template-columns: minmax(0, 1fr) 460px;
+}
+
+/* The badge: a small certificate card with a green accent bar along its left edge. */
+.about-cts {
+  position: relative;
+  padding: 1.25rem 1.35rem 1.35rem 1.6rem;
+  background: linear-gradient(135deg, var(--science-theme-background-light) 0%, #eef7fb 100%);
+  border: 1px solid var(--science-theme-background-light2);
+  border-radius: 16px;
+  overflow: hidden;
+  color: var(--info-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.about-cts::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--nist-green-default);
+}
+
+/* The label and heading, with the logo on the right. */
+.about-cts-top {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  gap: 0.9rem;
+  margin-bottom: 0.8rem;
+}
+.about-cts-name {
+  flex: 1;
+  min-width: 0;
+}
+.about-cts-logo {
+  flex: none;
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+}
+.about-cts-logo:hover {
+  transform: scale(1.05);
+}
+.about-cts-logo:focus-visible {
+  outline: 3px solid var(--nist-blue-default);
+  outline-offset: 4px;
+}
+.about-cts-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* The PNG has transparent padding (the seal fills about 79% of its height). */
+  transform: scale(1.27);
+}
+.about-cts .info-eyebrow {
+  margin: 0 0 0.15rem;
+}
+.about-cts-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--info-heading);
+}
+.about-verified {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  fill: var(--nist-green-default);
+}
+.about-cts-text b {
+  color: var(--info-text);
+}
+
+/* The paragraph, between the heading and the buttons. */
+.about-cts-text {
+  margin-bottom: 1rem;
+}
+.about-cts-text p {
+  margin: 0;
+}
+.about-cts-text p + p {
+  margin-top: 0.6rem;
+}
+
+/* Smaller buttons than the page's main ones, to fit the badge. */
+.about-cts-links {
+  display: flex;
   flex-wrap: wrap;
-  margin-left: 3em;
-  margin-right: 2em;
+  gap: 0.5rem;
+}
+.about-cts-links a.info-button {
+  padding: 0.45rem 0.9rem;
+  font-size: 0.85rem;
 }
 
-::ng-deep .p-panel-header {
-  background-color: black;
-  border-color: black;
-  color: #ffffff;
-  display: flex;
-  justify-content: space-between;
+/* Narrower screens: the badge goes above the intro, so it is still the first thing on the page. */
+@media (max-width: 1000px) {
+  .about-top.has-cts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+  .about-cts {
+    order: -1;
+  }
 }
 
-::ng-deep .p-panel-header a {
-  color: #ffffff;
-}
-
-::ng-deep .p-panel-content {
-  border-color: black;
-  background-color: #ffffff;
-  color: black;
-}
-
-.anchor-button {
-  border: 1px solid white; /* Set border color to black */
-  color: white; /* Set text color to black */
-  text-decoration: none; /* Remove underline */
-  margin-right: 10px;
-  text-align: left;
-  background-color: black; /* Set background color */
-  cursor: default;
-}
-
-::ng-deep .p-breadcrumb {
-  background-color: black;
-  border-color: white;
-  color: white;
-  cursor: pointer;
-}
-
-::host ::ng-deep .p-image-action {
-  flex: 0 0 20%;
+@media (prefers-reduced-motion: reduce) {
+  .about-cts-logo {
+    transition: none;
+  }
+  .about-cts-logo:hover {
+    transform: none;
+  }
 }

@@ -23,6 +23,7 @@ import { TooltipModule } from "primeng/tooltip";
 import { AppConfig } from "./shared/config-service/config.service";
 import { AutoCompleteModule } from "primeng/autocomplete";
 import { AboutComponent } from "./about/about.component";
+import { InfoHtmlDirective } from "./shared/info-page/info-html.directive";
 // MARK: 08/21/2024: Disabled for now until rework
 // import { AdvSearchModule } from "./adv-search/adv_search.module";
 import { PolicyModule } from "./policy/policy.module";
@@ -81,9 +82,15 @@ enableProdMode();
     ],
     exports: [AutoCompleteModule],
     bootstrap: [AppComponent],
-    schemas: [CUSTOM_ELEMENTS_SCHEMA], imports: [RouterModule.forRoot(routes, { useHash: true }),
+    schemas: [CUSTOM_ELEMENTS_SCHEMA], imports: [RouterModule.forRoot(routes, {
+            useHash: true,
+            // Open each new page at the top (the router keeps the old scroll position by default, so a
+            // link low on one page opened the next page half scrolled). Back and forward restore it.
+            scrollPositionRestoration: "enabled",
+        }),
         BrowserModule,
         GovBannerComponent,
+        InfoHtmlDirective,
         TreeModule,
         // OverlayPanelModule,
         // DataListModule,

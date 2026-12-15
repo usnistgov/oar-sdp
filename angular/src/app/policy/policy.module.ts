@@ -1,12 +1,11 @@
 import { NgModule } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { PolicyComponent } from "./policy.component";
-import { PanelModule } from "primeng/panel";
 import { ImageModule } from "primeng/image";
-import { ButtonModule } from "primeng/button";
 import { BreadcrumbModule } from "primeng/breadcrumb";
+import { InfoHtmlDirective } from "../shared/info-page/info-html.directive";
 @NgModule({
-  imports: [CommonModule, PanelModule, ImageModule, ButtonModule, BreadcrumbModule],
+  imports: [CommonModule, ImageModule, BreadcrumbModule, InfoHtmlDirective],
   declarations: [PolicyComponent],
   exports: [PolicyComponent],
 })

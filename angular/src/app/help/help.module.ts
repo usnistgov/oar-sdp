@@ -10,12 +10,14 @@ import { HowAdvancedSearchComponent } from "./how-advanced-search/how-advanced-s
 import { ButtonModule } from "primeng/button";
 import { BreadcrumbModule } from "primeng/breadcrumb";
 import { PanelModule } from "primeng/panel";
+import { InfoHtmlDirective } from "../shared/info-page/info-html.directive";
 @NgModule({
   imports: [
     CommonModule,
     ButtonModule,
     BreadcrumbModule,
     PanelModule,
+    InfoHtmlDirective,
 
     RouterModule.forChild(HelpRoutes),
   ],

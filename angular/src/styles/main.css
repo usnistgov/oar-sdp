@@ -5,6 +5,23 @@ body {
   padding: 0;
 }
 
+/* Keep the footer out of view on short pages (Help, API). The main content area is always at least
+   one window tall, so the footer only shows after scrolling down. */
+#main-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh; /* mobile browsers: ignore the collapsing address bar */
+}
+
+/* Paint only the spare height white. The area itself stays transparent because the search hero
+   (Home, Search) relies on the black body showing through its bottom margin. */
+#main-content::after {
+  content: "";
+  flex: 1 0 auto;
+  background: #ffffff;
+}
+
 /* Accessible skip-to-content link: hidden until keyboard-focused */
 .skip-link {
   position: fixed;

@@ -1,58 +1,39 @@
-<div
-  style="
-    background-color: white;
-    margin-left: -0.5em;
-    margin-right: -0.5em;
-    padding: 2em;
-  "
->
-  <p-panel>
-    <!-- Header with icon and title -->
-    <ng-template pTemplate="header" class="header-container">
-      <a target="_blank" pButton size="small" class="anchor-button" icon="">
-        <i
-          class="faa faa-cogs faa-lg icon-padding"
-          style="margin-right: 10px"
-        ></i>
-        <label id="title">APIs for developers</label>
-      </a>
-    </ng-template>
+<!-- The text comes from assets/site-constants/pages/api.json; see shared/info-page/info-page-content.ts. -->
+<div class="info-page">
+  <!-- Page heading and intro -->
+  <header class="info-section" [class.info-intro]="page?.intro">
+    <p-breadcrumb [model]="breadcrumbItems"></p-breadcrumb>
+    <h1 class="info-title">{{ page?.title || "API" }}</h1>
+    @if (page?.intro) {
+      <div [sdpInfoHtml]="page!.intro" sdpInfoHtmlClass="info-lead"></div>
+    }
+  </header>
 
-    <!-- Breadcrumb navigation -->
-    <ng-template pTemplate="icons">
-      <p-breadcrumb [model]="breadcrumbItems"></p-breadcrumb>
-    </ng-template>
+  @if (page) {
+    @if (page.cards.length) {
+      <div class="info-section info-cards">
+        @for (card of page.cards; track $index) {
+          <section class="info-card" [attr.aria-labelledby]="'api-card-' + $index">
+            <div class="info-card-head">
+              <span class="info-card-icon" aria-hidden="true"><i class="pi" [ngClass]="'pi-' + card.icon"></i></span>
+              <h2 [id]="'api-card-' + $index">{{ card.title }}</h2>
+            </div>
+            <div class="info-card-body" [sdpInfoHtml]="card.html"></div>
+          </section>
+        }
+      </div>
+    }
 
-    <!-- Main content -->
-    <div class="result-details" style="padding-top: 1em">
-      <a
-        href="/rmm"
-        target="_blank"
-        rel="noopener"
-        (click)="gaService.gaTrackEvent('outbound', $event)"
-        pButton
-        icon="faa faa-external-link"
-        label="Explore Data Discovery API"
-        class="anchor-button"
-      >
-      </a>
-
+    <!-- What the API returns -->
+    @if (page.closing) {
+      <section class="info-section" [sdpInfoHtml]="page.closing" sdpInfoHtmlClass="info-lead"></section>
+    }
+  } @else if (failed) {
+    <div class="info-section">
       <p>
-        This NIST Data Discovery web portal hosts access to a RestFul web
-        service public API, Application Programming Interface. This API provides
-        our developer community the capability to dynamically query the
-        underlying data resource catalog, a collection of key NIST research
-        dataset descriptions (metadata).
-      </p>
-
-      <p style="margin-top: 1em">
-        The search API returns JSON open-standard format data objects containing
-        high-level resource information and scientific domain-specific metadata
-        representations. We are in the process of extending these results as our
-        data holdings increase in NIST’s Public Data Repository system to
-        further capabilities in scientific data discovery and mining of NIST
-        research public data sets.
+        This page could not be loaded. Please try again later, or email
+        <a href="mailto:datasupport@nist.gov?subject=SDP">datasupport&#64;nist.gov</a>.
       </p>
     </div>
-  </p-panel>
+  }
 </div>

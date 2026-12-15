@@ -1,47 +1,68 @@
-/* Ensure grid columns stretch to fill available space */
-.container {
+/*
+ * Policy page. The shared page layout (title, breadcrumb, intro) comes from
+ * shared/info-page/info-page.css; this file holds the Policy-specific pieces.
+ */
+
+/* Intro: the lead paragraph with the policy logos beside it on wide screens. The logos are a
+   small, unframed supporting image; clicking opens the full-size preview. */
+.policy-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 3rem;
+  align-items: center;
+}
+/* The intro text now sits in a wrapper, which makes its paragraph the last one and drops its bottom
+   space. Keep that space so the logos stay centered on the text as before. */
+.policy-intro .info-lead:last-child {
+  margin-bottom: 0.85rem;
+}
+/* No picture: the text takes the full width. */
+.policy-intro-text-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+:host ::ng-deep .policy-figure {
+  display: block;
+  cursor: zoom-in;
+}
+:host ::ng-deep .policy-figure-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The catalog and public-law cards (shared .info-card styling), above the closing note. */
+.policy-cards {
+  margin-bottom: 2.25rem;
+}
+
+/* Closing note */
+.policy-note {
   display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-left: 3em;
-  margin-right: 2em;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1.1rem 1.35rem;
+  background: var(--science-theme-background-light);
+  border: 1px solid var(--science-theme-background-light2);
+  border-left: 4px solid var(--nist-green-default);
+  border-radius: 12px;
+  color: var(--info-muted);
+}
+.policy-note .pi {
+  flex: none;
+  margin-top: 0.3rem;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--nist-green-default);
 }
 
-::ng-deep .p-panel-header {
-  background-color: black;
-  border-color: black;
-  color: #ffffff;
-  display: flex;
-  justify-content: space-between;
+/* Tablets: logos under the text, paragraphs stacked. */
+@media (max-width: 900px) {
+  .policy-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  :host ::ng-deep .policy-figure {
+    max-width: 300px;
+  }
 }
 
-::ng-deep .p-panel-header a {
-  color: #ffffff;
-}
-
-::ng-deep .p-panel-content {
-  border-color: black;
-  background-color: #ffffff;
-  color: black;
-}
-
-.anchor-button {
-  border: 1px solid white; /* Set border color to black */
-  color: white; /* Set text color to black */
-  text-decoration: none; /* Remove underline */
-  margin-right: 10px;
-  text-align: left;
-  background-color: black; /* Set background color */
-  cursor: default;
-}
-
-::ng-deep .p-breadcrumb {
-  background-color: black;
-  border-color: white;
-  color: white;
-  cursor: pointer;
-}
-
-::host ::ng-deep .p-image-action {
-  flex: 0 0 20%;
-}

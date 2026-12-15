@@ -1,128 +1,72 @@
-<div
-  style="
-    background-color: white;
-    margin-left: -0.5em;
-    margin-right: -0.5em;
-    padding: 2em;
-  "
->
-  <p-panel>
-    <ng-template pTemplate="header" class="header-container">
-      <a target="_blank" pButton size="small" class="anchor-button" icon="">
-        <i
-          class="faa faa-info-circle faa-lg icon-padding"
-          style="margin-right: 10px"
-        ></i>
-        <label id="title">About NIST Data</label>
-      </a>
-    </ng-template>
-    <ng-template pTemplate="icons">
-      <p-breadcrumb
-        aria-colcount="anchor-button"
-        [model]="breadcrumbItems"
-      ></p-breadcrumb>
-    </ng-template>
+<!-- The text comes from assets/site-constants/pages/about.json; see shared/info-page/info-page-content.ts. -->
+<div class="info-page">
+    <!-- Page heading, then the intro with the CoreTrustSeal badge beside it -->
+    <header class="info-section" [class.info-intro]="page?.intro || page?.certification">
+      <p-breadcrumb [model]="breadcrumbItems"></p-breadcrumb>
+      <h1 class="info-title">{{ page?.title || "About" }}</h1>
 
-    <div class="result-details" style="display: flex; align-items: flex-start">
-      <div>
-        <p-image
-          src="./assets/images/AboutNIST-wordcloud_D.jpg"
-          alt="AboutNIST"
-          width="250"
-          [preview]="true" 
-        />
-      </div>
+      @if (page?.intro || page?.certification) {
+        <div class="about-top" [class.has-cts]="page?.certification">
+          <div [sdpInfoHtml]="page!.intro" sdpInfoHtmlClass="info-lead"></div>
 
-      <div style="flex: 1">
-        <div class="has-text-black">
-          This National Institute of Standards and Technology (NIST)
-          <b>Science Data Portal</b> provides a user-friendly discovery and
-          exploration tool for publicly available datasets at NIST. These data
-          products are generated as part of the NIST mission, spanning multiple
-          disciplines of scientific, engineering and technology research. NIST's
-          publicly available data sets showcase its commitment to providing
-          accurate, well-curated measurements of physical properties,
-          exemplified by the
-          <a
-            href="https://www.nist.gov/srd"
-            target="_blank"
-            rel="noopener"
-            (click)="
-              gaService.gaTrackEvent(
-                'outbound',
-                $event,
-                'Standard Reference Data program'
-              )
-            "
-          >
-            Standard Reference Data program </a
-          >, as well as its commitment to advancing basic research.
+          @if (page?.certification; as cts) {
+            <aside class="about-cts" aria-labelledby="about-cts-title">
+              <div class="about-cts-top">
+                <div class="about-cts-name">
+                  @if (cts.eyebrow) {
+                    <p class="info-eyebrow">{{ cts.eyebrow }}</p>
+                  }
+                  <h2 id="about-cts-title" class="about-cts-heading">
+                    <svg class="about-verified" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72l-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z"/>
+                    </svg>
+                    {{ cts.title }}
+                  </h2>
+                </div>
+                @if (cts.logo) {
+                  <a class="about-cts-logo" [href]="cts.link || null" target="_blank" rel="noopener"
+                     title="View the CoreTrustSeal certification record"
+                     (click)="gaService.gaTrackEvent('outbound', $event, 'CoreTrustSeal record')">
+                    <img [src]="cts.logo" [alt]="cts.logoAlt" />
+                  </a>
+                }
+              </div>
+
+              <div class="about-cts-text" [sdpInfoHtml]="cts.html"></div>
+              @if (cts.buttons) {
+                <div class="about-cts-links" [sdpInfoHtml]="cts.buttons"></div>
+              }
+            </aside>
+          }
         </div>
-        <div class="adv-step">
-          For
-          <a
-            href="https://www.nist.gov/topics/data/public-access-nist-research/copyright-fair-use-and-licensing-statements-srd-data-and"
-            target="_blank"
-            rel="noopener"
-            (click)="gaService.gaTrackEvent('outbound', $event, 'Fair Use')"
-          >
-            <b>Fair Use</b>
-          </a>
-          of these data, please include citation in your works including the
-          Digital Object Identifier (DOI). NIST DOIs are registered with the
-          <a
-            href="https://www.datacite.org"
-            target="_blank"
-            rel="noopener"
-            (click)="gaService.gaTrackEvent('outbound', $event, 'DataCite')"
-          >
-            DataCite organization
-          </a>
-          and provide globally unique persistent identifiers. The DOI also
-          serves as a direct link to data <i>homepages</i> giving access to the
-          full research publication description and underlying datasets.
+      }
+    </header>
+
+    @if (page) {
+      <!-- Using the data, standards, code, help -->
+      @if (page.cards.length) {
+        <div class="info-section info-cards">
+          @for (card of page.cards; track $index) {
+            <section class="info-card" [attr.aria-labelledby]="'about-card-' + $index">
+              <div class="info-card-head">
+                <span class="info-card-icon" aria-hidden="true"><i class="pi" [ngClass]="'pi-' + card.icon"></i></span>
+                <h3 [id]="'about-card-' + $index">{{ card.title }}</h3>
+              </div>
+              <div class="info-card-body" [sdpInfoHtml]="card.html"></div>
+            </section>
+          }
         </div>
-        <hr />
-        <div class="adv-step">
-          This portal is designed with
-          <a
-            href="https://www.go-fair.org/fair-principles/"
-            target="_blank"
-            rel="noopener"
-            (click)="gaService.gaTrackEvent('outbound', $event, 'FAIR Data')"
-          >
-            FAIR principles
-          </a>
-          and best practice for
-          <a
-            href="https://strategy.data.gov/"
-            target="_blank"
-            rel="noopener"
-            (click)="gaService.gaTrackEvent('outbound', $event, 'FDS')"
-          >
-            Federal Data Strategy
-          </a>
-          (See
-          <a
-            href="#/policy"
-            target="_blank"
-            (click)="gaService.gaTrackEvent('outbound', $event, 'Policy')"
-          >
-            Policy page
-          </a>
-          for more details). This portal and related software is hosted in the
-          USNISTGOV organization
-          <a
-            href="https://github.com/usnistgov/oar-developer"
-            target="_blank"
-            rel="noopener"
-            (click)="gaService.gaTrackEvent('outbound', $event, 'OAR Github')"
-          >
-            github repository
-          </a>
-          as an open source solution.
-        </div>
+      }
+
+      @if (page.closing) {
+        <div class="info-section" [sdpInfoHtml]="page.closing"></div>
+      }
+    } @else if (failed) {
+      <div class="info-section">
+        <p>
+          This page could not be loaded. Please try again later, or email
+          <a href="mailto:datasupport@nist.gov?subject=SDP">datasupport&#64;nist.gov</a>.
+        </p>
       </div>
-    </div>
-  </p-panel>
+    }
 </div>

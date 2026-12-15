@@ -1,50 +1,40 @@
-<div
-  style="
-    background-color: white;
-    margin-left: -0.5em;
-    margin-right: -0.5em;
-    padding: 2em;
-  "
->
-  <p-panel>
-    <!-- Header with icon and title -->
-    <ng-template pTemplate="header" class="header-container">
-      <span class="anchor-button" pButton size="small">
-        <i
-          class="faa faa-question faa-lg icon-padding"
-          style="margin-right: 10px"
-        ></i>
-        <label id="title">Help</label>
-      </span>
-    </ng-template>
+<!-- The text comes from assets/site-constants/pages/help.json; see shared/info-page/info-page-content.ts. -->
+<div class="info-page">
+  <!-- Page heading -->
+  <header class="info-section help-header">
+    <p-breadcrumb [model]="breadcrumbItems"></p-breadcrumb>
+    <h1 class="info-title">{{ page?.title || "Help" }}</h1>
+    @if (page?.intro) {
+      <div [sdpInfoHtml]="page!.intro" sdpInfoHtmlClass="info-lead"></div>
+    }
+  </header>
 
-    <!-- Breadcrumb navigation -->
-    <ng-template pTemplate="icons">
-      <p-breadcrumb [model]="breadcrumbItems"></p-breadcrumb>
-    </ng-template>
-
-    <!-- Main content -->
-    <div class="result-details" style="padding-top: 1em">
-      <div class="content text-body" style="flex: 1">
-        <p>
-          For comments or questions, please contact the support team at
-          <a
-            href="mailto:datasupport@nist.gov?Subject=SDP"
-            (click)="
-              gaService.gaTrackEvent('Email', $event, 'Comments or questions')
-            "
-            >datasupport&#64;nist.gov</a
-          >.
-        </p>
-        <p>
-          For NIST internal data publication issues, please use the ITAC service
-          portal for assistance.
-        </p>
-        <p>
-          Thank you,<br />
-          NIST Public Data Repository
-        </p>
+  @if (page) {
+    <!-- Contact options -->
+    @if (page.cards.length) {
+      <div class="info-section info-cards">
+        @for (card of page.cards; track $index) {
+          <section class="info-card" [attr.aria-labelledby]="'help-card-' + $index">
+            <div class="info-card-head">
+              <span class="info-card-icon" aria-hidden="true"><i class="pi" [ngClass]="'pi-' + card.icon"></i></span>
+              <h2 [id]="'help-card-' + $index">{{ card.title }}</h2>
+            </div>
+            <div class="info-card-body" [sdpInfoHtml]="card.html"></div>
+          </section>
+        }
       </div>
+    }
+
+    <!-- Sign-off -->
+    @if (page.closing) {
+      <div class="info-section" [sdpInfoHtml]="page.closing" sdpInfoHtmlClass="help-signoff"></div>
+    }
+  } @else if (failed) {
+    <div class="info-section">
+      <p>
+        This page could not be loaded. Please try again later, or email
+        <a href="mailto:datasupport@nist.gov?subject=SDP">datasupport&#64;nist.gov</a>.
+      </p>
     </div>
-  </p-panel>
+  }
 </div>

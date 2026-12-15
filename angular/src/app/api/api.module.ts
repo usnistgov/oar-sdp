@@ -1,11 +1,11 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ApiComponent } from './api.component';
-import { PanelModule } from 'primeng/panel';
-import { BreadcrumbModule } from 'primeng/breadcrumb'
-import { ButtonModule } from 'primeng/button';
+import { BreadcrumbModule } from 'primeng/breadcrumb';
+import { InfoHtmlDirective } from "../shared/info-page/info-html.directive";
+
 @NgModule({
-    imports: [CommonModule, PanelModule, BreadcrumbModule, ButtonModule],
+    imports: [CommonModule, BreadcrumbModule, InfoHtmlDirective],
     declarations: [ApiComponent],
     exports: [ApiComponent]
 })
