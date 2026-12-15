@@ -226,6 +226,10 @@ export class MockSearchService implements SearchService {
     return this.lastSearchResponse$.asObservable();
   }
 
+  clearSearchResponse(): void {
+    this.lastSearchResponse$.next(null);
+  }
+
   watchSearchProgress(): Observable<SearchProgressState> {
     return this.searchProgress$.asObservable();
   }

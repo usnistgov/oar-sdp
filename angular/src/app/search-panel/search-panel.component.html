@@ -116,7 +116,7 @@
           inputId="searchinput"
           name="searchinput"
           (keyup.enter)="
-            audocomp.handleDropdownClick();
+            audocomp.hide();
             search(searchValue, searchTaxonomyKey)
           "
           (ngModelChange)="onSearchValueChange()"
@@ -129,17 +129,14 @@
           [style]="{ width: '100%' }"
         >
           <ng-template let-taxonomy pTemplate="item">
-            <div
-              class="autoComplete autocompleteItem"
-              style="color: white; text-align: left; margin-left: 40px"
-            >
+            <div class="autoComplete autocompleteItem" style="text-align: left">
               {{ taxonomy }}
             </div>
           </ng-template>
         </p-autoComplete>
         <span
           class="p-inputgroup-addon search-addon"
-          (click)="hideAllHelp(); search(searchValue, searchTaxonomyKey)"
+          (click)="search(searchValue, searchTaxonomyKey)"
         >
           <i class="pi pi-search"></i>
         </span>
@@ -148,15 +145,6 @@
           (click)="clearSearchBox()"
         >
           <i class="pi pi-times"></i>
-        </span>
-        <span
-          class="p-inputgroup-addon search-addon search-addon--info"
-          (click)="toggleExamplesPanel()"
-          tabindex="0"
-          role="button"
-          (keydown)="onInfoKeydown($event)"
-        >
-          <i class="pi pi-info-circle"></i>
         </span>
 
         <div
@@ -184,6 +172,7 @@
 
       <div
         class="product-type-row"
+        [class.product-type-row--compact]="!homePage"
         *ngIf="visibleProductTypes.length"
         aria-label="Toggle product categories"
       >
@@ -223,6 +212,24 @@
             </span>
           </button>
         </div>
+        <!-- Results page: the tips link shares the Products line instead of adding its own -->
+        <sdp-search-tips
+          *ngIf="!homePage"
+          class="product-type-tips"
+          [compact]="true"
+          (exampleSelected)="useTipExample($event)"
+        ></sdp-search-tips>
+      </div>
+
+      <div
+        class="search-subbar"
+        [class.search-subbar--compact]="!homePage"
+        *ngIf="homePage || !visibleProductTypes.length"
+      >
+        <sdp-search-tips
+          [compact]="!homePage"
+          (exampleSelected)="useTipExample($event)"
+        ></sdp-search-tips>
       </div>
 
       <!-- 
@@ -251,59 +258,6 @@
       -->
     </div>
   </div>
-
-  <p-dialog
-    class="examples-dialog"
-    header="Search Examples"
-    [(visible)]="examplesDialogVisible"
-    [modal]="true"
-    [dismissableMask]="true"
-    [style]="{ width: 'min(760px, 92vw)' }"
-    (onHide)="closeExamples()"
-  >
-    <div class="examples-dialog__body">
-      <p class="examples-dialog__hint">
-        Click any example to prefill the search bar. Use logical operators and
-        field qualifiers to craft precise queries tailored to the NIST catalog.
-      </p>
-      <div class="examples-dialog__table">
-        <p-table [value]="syntaxRules" class="p-datatable">
-          <ng-template pTemplate="header">
-            <tr>
-              <th>Search Criteria</th>
-              <th>Keyword Examples</th>
-              <th>Description</th>
-            </tr>
-          </ng-template>
-          <ng-template pTemplate="body" let-rule>
-            <tr>
-              <td>{{ rule.criteria }}</td>
-              <td>
-                <a
-                  class="examples"
-                  (click)="
-                    $event.preventDefault(); setSearchValue(rule.example)
-                  "
-                  >{{ rule.example }}</a
-                >
-              </td>
-              <td>{{ rule.description }}</td>
-            </tr>
-          </ng-template>
-        </p-table>
-      </div>
-      <div class="examples-dialog__actions">
-        <button
-          pButton
-          type="button"
-          label="Close"
-          icon="pi pi-times"
-          class="p-button-text"
-          (click)="closeExamples()"
-        ></button>
-      </div>
-    </div>
-  </p-dialog>
 
   <p-dialog
     header="External products"

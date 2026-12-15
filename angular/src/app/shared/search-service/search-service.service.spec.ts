@@ -246,6 +246,36 @@ describe('SearchService', () => {
     httpMock.verify();
   });
 
+  it('should send panel topics to /records under the announced FacetParams name only', () => {
+    const service: any = TestBed.inject(RealSearchService);
+    const httpMock = TestBed.inject(HttpTestingController);
+    service.setExternalProducts(true);
+    service.setProductTypes({ data: true, code: false, papers: true, patents: false });
+    const query = new SDPQuery();
+    query.freeText = 'star';
+    const flushAll = () => {
+      httpMock
+        .expectOne((req) => req.url.includes('records?'))
+        .flush({ ResultData: [], ResultCount: 0, FacetParams: { topics: 'topic.level1' } });
+      httpMock.expectOne((req) => req.url.includes('papers?')).flush({ ResultData: [], ResultCount: 0 });
+      httpMock.expectOne((req) => req.url.includes('facets?')).flush({ Facets: {} });
+    };
+
+    service.searchPhrase(query, '', 'no', 1, 10, undefined, 'NoFilter').subscribe();
+    flushAll();
+
+    service.searchPhrase(query, '', 'no', 1, 10, undefined, '@type=SRD&topic.tag=Materials').subscribe();
+    const records = httpMock.expectOne((req) => req.url.includes('records?'));
+    const papers = httpMock.expectOne((req) => req.url.includes('papers?'));
+    expect(records.request.url).toContain('@type=SRD&topic.level1=Materials');
+    expect(records.request.url).not.toContain('topic.tag=Materials');
+    expect(papers.request.url).toContain('topic.tag=Materials');
+    records.flush({ ResultData: [], ResultCount: 0 });
+    papers.flush({ ResultData: [], ResultCount: 0 });
+    httpMock.expectOne((req) => req.url.includes('facets?')).flush({ Facets: {} });
+    httpMock.verify();
+  });
+
   it('should honor product type toggles when computing active products', () => {
     const service = TestBed.inject(RealSearchService);
     service.setProductTypes({ data: true, code: true });

@@ -20,11 +20,15 @@
       <!-- Vertical divider between the NIST logo and the app title -->
       <span class="logo-divider" aria-hidden="true"></span>
 
-      <!-- Science Data Portal title (plain text; Home is reached via the home icon) -->
-      <div class="logo-text">
+      <!-- Science Data Portal title: also a link to the home page -->
+      <a
+        class="logo-text"
+        routerLink="/"
+        aria-label="Science Data Portal home"
+      >
         <span class="logo-text-line">SCIENCE</span>
         <span class="logo-text-line">DATA PORTAL</span>
-      </div>
+      </a>
 
       <span
         class="tag" id="appVersion"

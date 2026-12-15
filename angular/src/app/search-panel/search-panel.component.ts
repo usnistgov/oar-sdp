@@ -44,6 +44,7 @@ import {
 import { find } from "./autocomplete";
 // import fetch from "cross-fetch";
 import { MessageService } from "primeng/api";
+import { SearchTipsComponent } from "./search-tips/search-tips.component";
 
 type ProductTypeOption = {
   key: ProductTypeKey;
@@ -91,7 +92,6 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
   visible: boolean = false;
   parsed_data_headers: any;
   parsed_data: string[][];
-  syntaxRules: { criteria: string; example: string; description: string }[];
   @Input()
   set editmode(val: any) {
     this._editmode = val;
@@ -117,7 +117,6 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
   mobHeight: number;
   mobWidth: number;
   placeholder: string = "Search...";
-  showExampleStatus: boolean = false;
   searchBottonWith: string = "10%";
   breadcrumb_top: string = "6em";
   includeExternalProducts: boolean = false;
@@ -155,7 +154,6 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
   externalHelperText: string =
     "Toggle to include external products like open-source code, patents, and scholarly papers. Results and filters will blend with NIST data.";
   externalInfoVisible: boolean = false;
-  examplesDialogVisible = false;
   toastKey = "productToast";
   searchProgress: SearchProgressState = this.createInitialProgressState();
   placeHolderText: string[] = [
@@ -194,6 +192,7 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
   enhancedSearchButtonColor: string = "gray";
 
   @ViewChild("field") fieldElement: ElementRef;
+  @ViewChild(SearchTipsComponent) searchTips: SearchTipsComponent;
   @ViewChild("field2") queryName: ElementRef;
 
   // injected as ViewChilds so that this class can call its public functions
@@ -247,33 +246,6 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
       });
     };
 
-    this.syntaxRules = [
-      {
-        criteria: "Individual terms",
-        example: "analytical chemistry",
-        description:
-          "Records that include either “analytical” or “chemistry” are returned (case insensitive).",
-      },
-      {
-        criteria: "Phrase",
-        example: '"analytical chemistry"',
-        description:
-          "Records that contain the phrase “analytical Chemistry” (the two words adjacent to each other in that order) will be returned (case insensitive).",
-      },
-      {
-        criteria: "Key-Value pair",
-        example: "contactPoint.fn=Levine",
-        description:
-          "Records whose field, contactPoint.fn, contains “Levine” are returned.",
-      },
-      {
-        criteria: "Logical Operation: AND, OR",
-        example: "keyword=chemistry AND topic.tag=physics",
-        description:
-          'Search Results will match the keyword “chemistry” AND topic “physics”. Available operators are AND and OR (all caps). To search words "AND" or "OR", put them in quotes. Operators can only appear between key-value pairs.',
-      },
-    ];
-
     this.searchService._watchQueryValue((queryObj) => {
       if (
         queryObj &&
@@ -286,9 +258,11 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
       }
     });
 
+    // "View Examples" elsewhere on the page opens the Search tips popup
     this.searchQueryService._watchShowExamples((showExample) => {
-      this.showExampleStatus = showExample;
-      this.changeState(showExample);
+      if (!showExample) return;
+      this.searchQueryService.setShowExamples(false);
+      setTimeout(() => this.searchTips?.open());
     });
 
     // Init search box size and breadcrumb position
@@ -351,15 +325,6 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
     }
 
     // this.getTextWidth();
-  }
-
-  /**
-   * Show/hide syntax rules
-   */
-  changeState(status: boolean) {
-    this.showExampleStatus = status;
-    this.examplesDialogVisible = status;
-    this.currentState = this.showExampleStatus ? "final" : "initial";
   }
 
   onExternalToggle(enabled: boolean) {
@@ -607,40 +572,6 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Hide syntax rules and field lookup help
-   */
-  hideAllHelp() {
-    this.showExampleStatus = false;
-    this.currentState = "initial";
-    this.examplesDialogVisible = false;
-    this.searchQueryService.setShowExamples(false);
-  }
-
-  showExamplesPanel() {
-    this.searchQueryService.setShowExamples(true);
-    this.currentState = "final";
-  }
-
-  toggleExamplesPanel() {
-    const nextState = !this.examplesDialogVisible;
-    this.searchQueryService.setShowExamples(nextState);
-  }
-
-  onInfoKeydown(event: KeyboardEvent) {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      this.toggleExamplesPanel();
-    }
-  }
-
-  closeExamples() {
-    this.examplesDialogVisible = false;
-    this.showExampleStatus = false;
-    this.currentState = "initial";
-    this.searchQueryService.setShowExamples(false);
-  }
-
-  /**
    * When window resized, we need to resize the search text box and reposition breadcrumb accordingly
    * When top menu bar collapse, we want to place breadcrumb inside the top menu bar
    */
@@ -735,7 +666,9 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
    * Control whether to show the empty message
    */
   shouldShowEmptyMessage(): boolean {
-    const hasAdvancedSyntax = /[=:]|AND|OR/i.test(this.searchValue || "");
+    const value = (this.searchValue || "").trim();
+    if (!value) return false;
+    const hasAdvancedSyntax = /[=:]|AND|OR/i.test(value);
     return !hasAdvancedSyntax && this.suggestedTaxonomyList.length === 0;
   }
 
@@ -787,7 +720,14 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
   setSearchValue(popupValue: string) {
     this._searchValue = popupValue;
     this.onSearchValueChange();
-    this.closeExamples();
+  }
+
+  /**
+   * Prefill the search box with an example picked from the search tips
+   */
+  useTipExample(example: string) {
+    this.setSearchValue(example);
+    setTimeout(() => document.getElementById("searchinput")?.focus());
   }
 
   /**

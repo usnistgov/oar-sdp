@@ -87,6 +87,12 @@ export interface SearchService {
   watchSearchResponse(): Observable<any>;
 
   /**
+   * Forget the replayed response. Called when a new search starts so a newly
+   * created subscriber never receives the previous search's response.
+   */
+  clearSearchResponse(): void;
+
+  /**
    * Toggle and watch whether external products (code, patents, papers) are included in searches.
    */
   setExternalProducts(enabled: boolean): void;

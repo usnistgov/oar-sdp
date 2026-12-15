@@ -123,143 +123,175 @@
 .hide {
   display: none;
 }
-/* Redesigned paginator to match "Show More" (black pill buttons with white text) */
-:host ::ng-deep .p-paginator { 
-  background: transparent; 
-  border: none; 
-  padding: 6px 4px; 
-  font-size: 12px;
-  --pagi-btn-bg: #000; 
-  --pagi-btn-bg-hover: #111; 
-  --pagi-btn-bg-active: #000; 
-  --pagi-btn-color: #fff; 
+/* ===================== Paginator =====================
+   One light pill: arrows and page numbers as quiet circles, the current
+   page filled black, and the page size as a last segment. */
+:host ::ng-deep .p-paginator {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #e3e6ec;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(5, 7, 12, 0.04);
+  font-size: 13px;
 }
 
-/* Base button styles (inactive pages now transparent) */
+:host ::ng-deep .p-paginator .p-paginator-pages {
+  display: inline-flex;
+  gap: 2px;
+}
+
 :host ::ng-deep .p-paginator .p-paginator-pages .p-paginator-page,
 :host ::ng-deep .p-paginator .p-paginator-first,
 :host ::ng-deep .p-paginator .p-paginator-prev,
 :host ::ng-deep .p-paginator .p-paginator-next,
-:host ::ng-deep .p-paginator .p-paginator-last { 
-  background: transparent; 
-  color: #000; 
-  border: 1px solid #000; 
-  border-radius: 22px; 
-  padding: 6px 14px; 
-  margin: 0 5px; 
-  font-weight: 600; 
-  line-height: 1.1; 
-  cursor: pointer; 
-  transition: background .18s ease, color .18s ease, box-shadow .18s ease, transform .12s ease; 
-  min-width: 36px; 
-  text-align: center; 
-  position: relative; 
+:host ::ng-deep .p-paginator .p-paginator-last {
+  min-width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: #05070c;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-/* Hover / focus (fill black) */
-:host ::ng-deep .p-paginator .p-paginator-pages .p-paginator-page:hover,
-:host ::ng-deep .p-paginator .p-paginator-first:hover,
-:host ::ng-deep .p-paginator .p-paginator-prev:hover,
-:host ::ng-deep .p-paginator .p-paginator-next:hover,
-:host ::ng-deep .p-paginator .p-paginator-last:hover,
+:host ::ng-deep .p-paginator .p-paginator-first .p-icon,
+:host ::ng-deep .p-paginator .p-paginator-prev .p-icon,
+:host ::ng-deep .p-paginator .p-paginator-next .p-icon,
+:host ::ng-deep .p-paginator .p-paginator-last .p-icon {
+  width: 12px;
+  height: 12px;
+}
+
+:host ::ng-deep .p-paginator .p-paginator-pages .p-paginator-page:not(.p-highlight):hover,
+:host ::ng-deep .p-paginator .p-paginator-first:not(.p-disabled):hover,
+:host ::ng-deep .p-paginator .p-paginator-prev:not(.p-disabled):hover,
+:host ::ng-deep .p-paginator .p-paginator-next:not(.p-disabled):hover,
+:host ::ng-deep .p-paginator .p-paginator-last:not(.p-disabled):hover {
+  background: #eef0f4;
+  color: #05070c;
+}
+
+:host ::ng-deep .p-paginator .p-paginator-pages .p-paginator-page.p-highlight {
+  background: #05070c;
+  color: #ffffff;
+  cursor: default;
+}
+
+:host ::ng-deep .p-paginator .p-paginator-first.p-disabled,
+:host ::ng-deep .p-paginator .p-paginator-prev.p-disabled,
+:host ::ng-deep .p-paginator .p-paginator-next.p-disabled,
+:host ::ng-deep .p-paginator .p-paginator-last.p-disabled {
+  opacity: 0.28;
+  cursor: default;
+  background: transparent;
+}
+
+:host ::ng-deep .p-paginator .p-paginator-pages .p-paginator-page:focus-visible,
+:host ::ng-deep .p-paginator .p-paginator-first:focus-visible,
+:host ::ng-deep .p-paginator .p-paginator-prev:focus-visible,
+:host ::ng-deep .p-paginator .p-paginator-next:focus-visible,
+:host ::ng-deep .p-paginator .p-paginator-last:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #05070c;
+}
+
 :host ::ng-deep .p-paginator .p-paginator-pages .p-paginator-page:focus,
 :host ::ng-deep .p-paginator .p-paginator-first:focus,
 :host ::ng-deep .p-paginator .p-paginator-prev:focus,
 :host ::ng-deep .p-paginator .p-paginator-next:focus,
-:host ::ng-deep .p-paginator .p-paginator-last:focus { 
-  outline: none; 
-  background: #000; 
-  color: #fff; 
-  box-shadow: 0 0 0 2px #000, 0 0 0 4px rgba(0,0,0,.25); 
+:host ::ng-deep .p-paginator .p-paginator-last:focus {
+  box-shadow: none;
 }
 
-/* Active/highlight (current page) */
-:host ::ng-deep .p-paginator .p-paginator-pages .p-paginator-page.p-highlight { 
-  background: #000; 
-  color: #fff; 
-  box-shadow: 0 0 0 1px #000; 
-  cursor: default; 
+/* Page size: the pill's last segment, "10 per page" */
+:host ::ng-deep .p-paginator .p-dropdown {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  margin: 0 0 0 4px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-left: 1px solid #e3e6ec;
+  border-radius: 0 9999px 9999px 0;
+  background: transparent;
+  box-shadow: none;
+  color: #05070c;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
 }
 
-/* Add slight press effect */
-:host ::ng-deep .p-paginator .p-paginator-pages .p-paginator-page:active,
-:host ::ng-deep .p-paginator .p-paginator-first:active,
-:host ::ng-deep .p-paginator .p-paginator-prev:active,
-:host ::ng-deep .p-paginator .p-paginator-next:active,
-:host ::ng-deep .p-paginator .p-paginator-last:active { 
-  transform: translateY(1px); 
+:host ::ng-deep .p-paginator .p-dropdown .p-dropdown-label {
+  padding: 0;
+  color: #05070c;
+  font-variant-numeric: tabular-nums;
+  line-height: 32px;
 }
 
-/* Disabled state (keep transparent) */
-:host ::ng-deep .p-paginator .p-paginator-first.p-disabled,
-:host ::ng-deep .p-paginator .p-paginator-prev.p-disabled,
-:host ::ng-deep .p-paginator .p-paginator-next.p-disabled,
-:host ::ng-deep .p-paginator .p-paginator-last.p-disabled { 
-  opacity: .28; 
-  cursor: default; 
-  background: transparent; 
-  color: #000; 
-  box-shadow: none; 
+:host ::ng-deep .p-paginator .p-dropdown .p-dropdown-label::after {
+  content: " per page";
+  font-weight: 500;
+  color: rgba(5, 7, 12, 0.55);
 }
 
-/* Remove default PrimeNG focus outline artifacts if any */
-:host ::ng-deep .p-paginator .p-paginator-pages .p-paginator-page:focus { 
-  box-shadow: 0 0 0 2px #000, 0 0 0 4px rgba(0,0,0,.25); 
+:host ::ng-deep .p-paginator .p-dropdown .p-dropdown-trigger {
+  width: auto;
+  margin-left: 6px;
+  color: rgba(5, 7, 12, 0.55);
 }
 
-/* Rows-per-page dropdown restyle */
-:host ::ng-deep .p-paginator .p-dropdown { 
-  background: #fff; 
-  border: 1px solid #000; 
-  border-radius: 22px; 
-  height: 34px; 
-  display: inline-flex; 
-  align-items: center; 
-  padding: 0 12px; 
-  font-weight: 600; 
-  margin-left: 14px; 
-  box-shadow: none; 
-  transition: background .18s ease, box-shadow .18s ease; 
-  color: #000; 
+:host ::ng-deep .p-paginator .p-dropdown .p-dropdown-trigger .p-icon {
+  width: 11px;
+  height: 11px;
 }
-:host ::ng-deep .p-paginator .p-dropdown .p-dropdown-label { 
-  padding: 0; 
-  line-height: 34px; 
-  color: #000; 
+
+:host ::ng-deep .p-paginator .p-dropdown:not(.p-disabled):hover {
+  background: #eef0f4;
 }
-:host ::ng-deep .p-paginator .p-dropdown:not(.p-disabled):hover { 
-  background: #000; 
-  color: #fff; 
+
+:host ::ng-deep .p-paginator .p-dropdown.p-focus,
+:host ::ng-deep .p-paginator .p-dropdown:focus-within {
+  box-shadow: none;
+  background: #eef0f4;
 }
-:host ::ng-deep .p-paginator .p-dropdown:not(.p-disabled):hover .p-dropdown-label { 
-  color: #fff; 
+
+/* The options list is appended to the paginator */
+:host ::ng-deep .p-dropdown-panel {
+  margin-top: 6px;
+  border: 1px solid #e3e6ec;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgba(5, 7, 12, 0.12);
 }
-:host ::ng-deep .p-paginator .p-dropdown:focus-within { 
-  box-shadow: 0 0 0 2px #000, 0 0 0 4px rgba(0,0,0,.25); 
+
+:host ::ng-deep .p-dropdown-panel .p-dropdown-items {
+  padding: 4px;
 }
-:host ::ng-deep .p-paginator .p-dropdown.p-focus { 
-  box-shadow: 0 0 0 2px #000, 0 0 0 4px rgba(0,0,0,.25); 
+
+:host ::ng-deep .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 8px;
+  color: #05070c;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-:host ::ng-deep .p-paginator .p-dropdown .p-dropdown-trigger { 
-  color: currentColor; 
+
+:host ::ng-deep .p-dropdown-panel .p-dropdown-items .p-dropdown-item:not(.p-highlight):hover {
+  background: #eef0f4;
+  color: #05070c;
 }
-:host ::ng-deep .p-paginator .p-dropdown-panel { 
-  border: 1px solid #000; 
-  border-radius: 12px; 
-  overflow: hidden; 
-  background: #fff; 
-}
-:host ::ng-deep .p-paginator .p-dropdown-panel .p-dropdown-items .p-dropdown-item { 
-  font-weight: 600; 
-  padding: 8px 12px; 
-  transition: background .15s ease, color .15s ease; 
-  color: #000; 
-}
-:host ::ng-deep .p-paginator .p-dropdown-panel .p-dropdown-items .p-dropdown-item:not(.p-highlight):hover { 
-  background: #000; 
-  color: #fff; 
-}
-:host ::ng-deep .p-paginator .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight { 
-  background: #000; 
-  color: #fff; 
+
+:host ::ng-deep .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
+  background: #05070c;
+  color: #ffffff;
 }

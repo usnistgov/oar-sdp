@@ -70,3 +70,42 @@ body {
   :root, body, *:not(.fa):not(.faa):not(.pi):not(.material-icons) {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
   }
+/* Autocomplete dropdowns (search bar, authors, keywords): white panel with
+   black text, matching the tips popup and Customize view. Global because the
+   panels are rendered outside their components (appendTo body). */
+.p-autocomplete-panel {
+  background: #ffffff !important;
+  color: #05070c !important;
+  border: 1px solid #e3e6ec !important;
+  border-radius: 12px !important;
+  box-shadow: 0 12px 32px rgba(5, 7, 12, 0.16) !important;
+  overflow: hidden;
+}
+
+.p-autocomplete-panel .p-autocomplete-items {
+  padding: 6px !important;
+  background: transparent !important;
+}
+
+.p-autocomplete-panel .p-autocomplete-items .p-autocomplete-item {
+  margin: 0 !important;
+  padding: 9px 12px !important;
+  border-radius: 8px;
+  background: transparent !important;
+  color: #05070c !important;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.p-autocomplete-panel .p-autocomplete-items .p-autocomplete-item:hover,
+.p-autocomplete-panel .p-autocomplete-items .p-autocomplete-item.p-highlight,
+.p-autocomplete-panel .p-autocomplete-items .p-autocomplete-item.p-focus {
+  background: #f3f4f7 !important;
+  color: #05070c !important;
+}
+
+.p-autocomplete-panel .p-autocomplete-empty-message {
+  padding: 9px 12px !important;
+  color: rgba(5, 7, 12, 0.55) !important;
+  font-style: italic;
+}

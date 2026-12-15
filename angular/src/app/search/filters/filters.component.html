@@ -19,42 +19,34 @@
     <div style="padding: 0px">
       <!-- Filter header -->
       <div id="filterHeader" *ngIf="!mobileMode && isActive">
-        <a
-          *ngIf="!mobileMode"
-          id="filtersLabel"
-          class="btn-sm collapsed in"
-          (click)="setFilterWidth()"
-          data-toggle="collapse"
-          style="
-            border-color: #025277;
-            color: #fff;
-            padding: 0em;
-            border: 0em;
-            cursor: pointer;
-          "
-          data-target="#demo"
-          ><span *ngIf="filterWidthNum > 170">Filters </span
-          ><i
-            [ngClass]="getFilterImgClass()"
-            style="zoom: 100%; color: #fff; cursor: pointer"
-          ></i
-        ></a>
-
-        <a
-          *ngIf="!mobileMode"
-          href="#"
-          id="clear-all"
-          data-toggle="tooltip"
-          title="Clear all filters"
-          (click)="$event.preventDefault(); clearFilters()"
-        >
-          <i
-            style="vertical-align: middle; zoom: 70%; margin-right: 0.3em"
-            class="faa faa-remove"
+        <span class="filters-title" *ngIf="filterWidthNum > 170">
+          Filters
+          <span
+            class="filters-count"
+            *ngIf="activeFilterCount > 0"
+            [attr.aria-label]="activeFilterCount + ' active filters'"
+            >{{ activeFilterCount }}</span
           >
-          </i
-          ><span *ngIf="filterWidthNum > 170">Clear All</span></a
+        </span>
+        <button
+          type="button"
+          id="clear-all"
+          *ngIf="activeFilterCount > 0 && filterWidthNum > 170"
+          title="Clear all filters"
+          (click)="clearFilters()"
         >
+          Clear all
+        </button>
+        <button
+          type="button"
+          id="filtersLabel"
+          class="filters-collapse"
+          title="Hide filters"
+          aria-label="Hide filters"
+          (click)="setFilterWidth()"
+        >
+          <i [ngClass]="getFilterImgClass()" aria-hidden="true"></i>
+        </button>
       </div>
 
       <!-- Filter body -->
@@ -62,7 +54,7 @@
       <div class="spinner" *ngIf="searching">
         <i
           class="faa faa-spinner faa-spin faa-stack-2x"
-          style="color: #1e6ba1"
+          style="color: #05070c"
           aria-hidden="true"
         ></i>
       </div>
@@ -76,10 +68,62 @@
           !resourceTypeLoading
         "
       >
+        <!-- Collections the results belong to (only when the backend counts them) -->
+        <div class="bottom-line compact-filter" *ngIf="collectionsWithCount.length > 0">
+          <div class="facet-cards">
+            <div class="facet-cards__header">
+              <i class="pi pi-folder facet-cards__header-icon" aria-hidden="true"></i>
+              <span class="facet-cards__title">Collection</span>
+            </div>
+            <div class="facet-search" *ngIf="showFacetSearch(collectionsWithCount)">
+              <i class="pi pi-search facet-search__icon" aria-hidden="true"></i>
+              <input
+                type="text"
+                class="facet-search__input"
+                placeholder="Find a collection"
+                aria-label="Find a collection"
+                autocomplete="off"
+                [value]="facetQuery.collections || ''"
+                (input)="setFacetQuery('collections', $any($event.target).value)"
+                (keydown.escape)="setFacetQuery('collections', '')"
+              />
+              <button
+                type="button"
+                class="facet-search__clear"
+                *ngIf="facetQuery.collections"
+                aria-label="Clear"
+                (click)="setFacetQuery('collections', '')"
+              >
+                <i class="pi pi-times" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="facet-card-grid facet-card-grid--rows">
+              <button
+                type="button"
+                class="facet-card facet-card--row"
+                *ngFor="let node of filterFacets(collectionsWithCount, 'collections', selectedCollectionsNode); trackBy: trackFacet"
+                [class.selected]="isFacetSelected(node, selectedCollectionsNode)"
+                [attr.aria-pressed]="isFacetSelected(node, selectedCollectionsNode)"
+                [title]="facetName(node)"
+                (click)="toggleFacet(node, selectedCollectionsNode)"
+              >
+                <i class="pi pi-folder facet-card__icon" aria-hidden="true"></i>
+                <span class="facet-card__name">{{ facetName(node) }}</span>
+                <span class="facet-card__count">{{ facetCount(node) }}</span>
+                <i class="pi pi-check-circle facet-card__check" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="facet-empty" role="status" *ngIf="facetQuery.collections && !filterFacets(collectionsWithCount, 'collections', selectedCollectionsNode).length">
+              <i class="pi pi-search facet-empty__icon" aria-hidden="true"></i>
+              <span class="facet-empty__text">No collections match “{{ facetQuery.collections }}”.</span>
+            </div>
+          </div>
+        </div>
+
         <!-- NIST Research topics with skeleton -->
         <div
           class="bottom-line compact-filter topics-block"
-          [class.topics-block--with-show-more]="showMoreLink && !themeLoading"
+          [class.topics-block--with-show-more]="showMoreLink && !themeLoading && !facetQuery.topics"
         >
           <ng-container *ngIf="!themeLoading; else themeSkeleton">
             <div class="facet-cards">
@@ -87,6 +131,28 @@
               <div class="facet-cards__header">
                 <i class="pi pi-tags facet-cards__header-icon" aria-hidden="true"></i>
                 <span class="facet-cards__title">Research Topics</span>
+              </div>
+              <div class="facet-search" *ngIf="showFacetSearch(themesWithCount)">
+                <i class="pi pi-search facet-search__icon" aria-hidden="true"></i>
+                <input
+                  type="text"
+                  class="facet-search__input"
+                  placeholder="Find a topic"
+                  aria-label="Find a research topic"
+                  autocomplete="off"
+                  [value]="facetQuery.topics || ''"
+                  (input)="setFacetQuery('topics', $any($event.target).value)"
+                  (keydown.escape)="setFacetQuery('topics', '')"
+                />
+                <button
+                  type="button"
+                  class="facet-search__clear"
+                  *ngIf="facetQuery.topics"
+                  aria-label="Clear"
+                  (click)="setFacetQuery('topics', '')"
+                >
+                  <i class="pi pi-times" aria-hidden="true"></i>
+                </button>
               </div>
 
               <!-- Clickable topic cards (3 per row on desktop, responsive down to 1) -->
@@ -106,6 +172,10 @@
                   <i class="pi pi-check-circle facet-card__check" aria-hidden="true"></i>
                 </button>
               </div>
+              <div class="facet-empty" role="status" *ngIf="facetQuery.topics && !visibleTopics.length">
+                <i class="pi pi-search facet-empty__icon" aria-hidden="true"></i>
+                <span class="facet-empty__text">No topics match “{{ facetQuery.topics }}”.</span>
+              </div>
               <ng-template #topicsEmpty>
                 <div class="facet-empty" role="status">
                   <i class="pi pi-inbox facet-empty__icon" aria-hidden="true"></i>
@@ -123,7 +193,7 @@
             </div>
           </ng-template>
           <!-- Show More / Show Less button — straddles the divider line below -->
-          <div *ngIf="showMoreLink && !themeLoading" class="topics-show-more-wrap">
+          <div *ngIf="showMoreLink && !themeLoading && !facetQuery.topics" class="topics-show-more-wrap">
             <button class="topics-show-more-btn" (click)="toggleTopicsExpanded()">
               <i class="pi" [ngClass]="topicsExpanded ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
               {{ topicsExpanded ? 'Show Less' : 'Show More' }}
@@ -144,21 +214,47 @@
                   <i class="pi pi-folder-open facet-cards__header-icon" aria-hidden="true"></i>
                   <span class="facet-cards__title">Type of Resource</span>
                 </div>
+                <div class="facet-search" *ngIf="showFacetSearch(resourceTypesWithCount)">
+                  <i class="pi pi-search facet-search__icon" aria-hidden="true"></i>
+                  <input
+                    type="text"
+                    class="facet-search__input"
+                    placeholder="Find a type"
+                    aria-label="Find a resource type"
+                    autocomplete="off"
+                    [value]="facetQuery.resourceTypes || ''"
+                    (input)="setFacetQuery('resourceTypes', $any($event.target).value)"
+                    (keydown.escape)="setFacetQuery('resourceTypes', '')"
+                  />
+                  <button
+                    type="button"
+                    class="facet-search__clear"
+                    *ngIf="facetQuery.resourceTypes"
+                    aria-label="Clear"
+                    (click)="setFacetQuery('resourceTypes', '')"
+                  >
+                    <i class="pi pi-times" aria-hidden="true"></i>
+                  </button>
+                </div>
                 <div *ngIf="resourceTypesWithCount.length > 0; else resourceTypeEmpty" class="facet-card-grid">
                   <button
                     type="button"
                     class="facet-card"
-                    *ngFor="let node of resourceTypesWithCount; trackBy: trackFacet"
+                    *ngFor="let node of filterFacets(resourceTypesWithCount, 'resourceTypes', selectedResourceTypeNode); trackBy: trackFacet"
                     [class.selected]="isFacetSelected(node, selectedResourceTypeNode)"
                     [attr.aria-pressed]="isFacetSelected(node, selectedResourceTypeNode)"
-                    [title]="node.data"
+                    [title]="facetName(node)"
                     (click)="toggleFacet(node, selectedResourceTypeNode)"
                   >
                     <i class="pi facet-card__icon" [ngClass]="resourceTypeIcon(node.data)" aria-hidden="true"></i>
-                    <span class="facet-card__name">{{ node.data }}</span>
+                    <span class="facet-card__name">{{ facetName(node) }}</span>
                     <span class="facet-card__count">{{ facetCount(node) }}</span>
                     <i class="pi pi-check-circle facet-card__check" aria-hidden="true"></i>
                   </button>
+                </div>
+                <div class="facet-empty" role="status" *ngIf="facetQuery.resourceTypes && !filterFacets(resourceTypesWithCount, 'resourceTypes', selectedResourceTypeNode).length">
+                  <i class="pi pi-search facet-empty__icon" aria-hidden="true"></i>
+                  <span class="facet-empty__text">No resource types match “{{ facetQuery.resourceTypes }}”.</span>
                 </div>
                 <ng-template #resourceTypeEmpty>
                   <div class="facet-empty" role="status">
@@ -191,11 +287,33 @@
                     <i class="pi pi-list facet-cards__header-icon" aria-hidden="true"></i>
                     <span class="facet-cards__title">Record Has</span>
                   </div>
+                  <div class="facet-search" *ngIf="showFacetSearch(componentsWithCount)">
+                    <i class="pi pi-search facet-search__icon" aria-hidden="true"></i>
+                    <input
+                      type="text"
+                      class="facet-search__input"
+                      placeholder="Find an item"
+                      aria-label="Find a record component"
+                      autocomplete="off"
+                      [value]="facetQuery.components || ''"
+                      (input)="setFacetQuery('components', $any($event.target).value)"
+                      (keydown.escape)="setFacetQuery('components', '')"
+                    />
+                    <button
+                      type="button"
+                      class="facet-search__clear"
+                      *ngIf="facetQuery.components"
+                      aria-label="Clear"
+                      (click)="setFacetQuery('components', '')"
+                    >
+                      <i class="pi pi-times" aria-hidden="true"></i>
+                    </button>
+                  </div>
                   <div class="facet-card-grid">
                     <button
                       type="button"
                       class="facet-card"
-                      *ngFor="let node of componentsWithCount; trackBy: trackFacet"
+                      *ngFor="let node of filterFacets(componentsWithCount, 'components', selectedComponentsNode); trackBy: trackFacet"
                       [class.selected]="isFacetSelected(node, selectedComponentsNode)"
                       [attr.aria-pressed]="isFacetSelected(node, selectedComponentsNode)"
                       [title]="node.data"
@@ -246,10 +364,10 @@
                 [inputStyle]="{ width: '100%', color: 'black' }"
               >
                 <ng-template let-author pTemplate="item">
-                  <div style="margin-left: 40px">{{ author }}</div>
+                  <div>{{ author }}</div>
                 </ng-template>
                 <ng-template pTemplate="empty">
-                  <div class="ac-empty" style="margin-left: 40px">
+                  <div class="ac-empty">
                     No authors found
                   </div>
                 </ng-template>
@@ -297,13 +415,12 @@
                   <div
                     data-toggle="tooltip"
                     [title]="suggestedKeywordsLkup[keyword]"
-                    style="margin-left: 40px"
                   >
                     {{ keyword }}
                   </div>
                 </ng-template>
                 <ng-template pTemplate="empty">
-                  <div class="ac-empty" style="margin-left: 40px">
+                  <div class="ac-empty">
                     No keywords found
                   </div>
                 </ng-template>

@@ -30,7 +30,7 @@ global.fetch = jest.fn(() =>
     arrayBuffer: jest.fn(),
     blob: jest.fn(),
     formData: jest.fn(),
-    text: jest.fn(),
+    text: () => Promise.resolve(""),
   })
 );
 
@@ -66,5 +66,13 @@ describe("SearchPanelComponent", () => {
 
   it("should create", () => {
     expect(component).toBeTruthy();
+  });
+
+  it("only says there are no suggestions when something was typed", () => {
+    component.suggestedTaxonomyList = [];
+    component.searchValue = "  ";
+    expect(component.shouldShowEmptyMessage()).toBe(false);
+    component.searchValue = "zzqx";
+    expect(component.shouldShowEmptyMessage()).toBe(true);
   });
 });

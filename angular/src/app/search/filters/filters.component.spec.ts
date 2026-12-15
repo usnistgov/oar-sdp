@@ -94,4 +94,59 @@ describe("FiltersComponent", () => {
     expect(component.keywords).toContain("github");
     expect(component.keywords).toContain("javascript");
   });
+
+  it("splits semicolon-joined keyword facets into separate keywords", () => {
+    component.onSuccess([], 0, { keywords: [{ keyword: "lasers; optics" }, { keyword: "optics" }] });
+    expect(component.keywords).toEqual(["lasers", "optics"]);
+  });
+
+  it("shows Science Theme as Collection while still filtering by its type", () => {
+    component.onSuccess([], 0, { resourceTypes: [{ type: "nrdp:ScienceTheme", count: 2 }] });
+    const node = component.resourceTypesWithCount[0];
+    expect(component.facetName(node)).toBe("Collection");
+    expect(node.data).toBe("Science Theme");
+  });
+
+  it("narrows facet cards by every typed word, ignoring case and accents, keeping selected cards", () => {
+    const topics = [
+      "Information Technology", "Information Processing Systems", "Bioscience",
+      "Chemistry", "Physics", "Materials", "Energy", "Fire", "Forensics", "Environment",
+    ];
+    component.onSuccess([], 0, { topics: topics.map((tag) => ({ tag, count: 1 })) });
+    expect(component.visibleTopics.length).toBe(9);
+    expect(component.showFacetSearch(component.themesWithCount)).toBe(true);
+
+    component.setFacetQuery("topics", "INFO téch");
+    expect(component.visibleTopics.map((n) => n.data)).toEqual(["Information Technology"]);
+
+    // Beyond the collapsed first nine, and a selected card stays visible
+    component.selectedThemesNode.push(component.themesWithCount[2]);
+    component.setFacetQuery("topics", "environ");
+    expect(component.visibleTopics.map((n) => n.data)).toEqual(["Bioscience", "Environment"]);
+
+    component.setFacetQuery("topics", "");
+    expect(component.visibleTopics.length).toBe(9);
+  });
+
+  it("filters by the selected collection id and restores it from the filter string", () => {
+    const setFilterString = jest.spyOn(
+      (component as any).searchService,
+      "setFilterString"
+    );
+    component.onSuccess([], 0, {
+      collections: [{ id: "ark:/88434/coll-1", title: "CHIPS-METIS", count: 7 }],
+    });
+    const node = component.collectionsWithCount[0];
+    expect(component.facetName(node)).toBe("CHIPS\u2011METIS");
+    expect(component.facetCount(node)).toBe("7");
+
+    component.toggleFacet(node, component.selectedCollectionsNode);
+    expect(setFilterString).toHaveBeenLastCalledWith("isPartOf.@id=ark:/88434/coll-1");
+    expect(component.activeFilterCount).toBe(1);
+
+    (component as any).applyFilterStringToSelections("NoFilter");
+    expect(component.selectedCollectionsNode).toEqual([]);
+    (component as any).applyFilterStringToSelections("isPartOf.@id=ark:/88434/coll-1");
+    expect(component.selectedCollectionsNode).toEqual([node]);
+  });
 });

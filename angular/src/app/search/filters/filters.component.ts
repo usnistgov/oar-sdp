@@ -33,6 +33,11 @@ import {
 } from "@angular/animations";
 import { skip } from "rxjs/operators";
 
+// "Science Theme" records are the collection portals; users know them as collections
+const RESOURCE_TYPE_LABELS: { [type: string]: string } = {
+  "Science Theme": "Collection",
+};
+
 @Component({
   selector: "app-filters",
   templateUrl: "./filters.component.html",
@@ -74,6 +79,9 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
   selectedThemesNode: any[] = [];
 
   componentsTree: TreeNode[] = [];
+  // Collections the results belong to; node data is the collection id
+  collectionsWithCount: TreeNode[] = [];
+  selectedCollectionsNode: any[] = [];
   resourceTypeTree: TreeNode[] = [];
   resultStatus: string;
   RESULT_STATUS = {
@@ -175,6 +183,7 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
       ) {
         //Clear filters when we conduct a new search
         this.clearFilters();
+        this.facetQuery = {};
         // Reset facet aggregation state so new query can trigger fresh expanded fetch
         this.resetFacetAggregationState();
         this.onSearchValueChanged();
@@ -292,6 +301,7 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
     publicdataresource: "pi-database",
     datapublication: "pi-file-pdf",
     srd: "pi-bookmark",
+    sciencetheme: "pi-folder",
     coderepository: "pi-code",
     paper: "pi-book",
     patent: "pi-briefcase",
@@ -310,8 +320,45 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Topic cards to render: all when expanded, otherwise the first TOPICS_COLLAPSED_COUNT. */
   get visibleTopics(): TreeNode[] {
+    // While the user narrows topics, search all of them rather than the first few
+    if (this.facetQuery.topics) {
+      return this.filterFacets(this.themesWithCount, 'topics', this.selectedThemesNode);
+    }
     if (this.topicsExpanded) return this.themesWithCount;
     return this.themesWithCount.slice(0, this.TOPICS_COLLAPSED_COUNT);
+  }
+
+  /** Text typed into each section's "find" field, keyed by section. */
+  facetQuery: { [section: string]: string } = {};
+
+  /** Sections with at least this many cards get a "find" field. */
+  private static readonly FACET_SEARCH_MIN = 7;
+
+  showFacetSearch(nodes: TreeNode[]): boolean {
+    return (nodes?.length || 0) >= FiltersComponent.FACET_SEARCH_MIN;
+  }
+
+  setFacetQuery(section: string, value: string): void {
+    this.facetQuery = { ...this.facetQuery, [section]: value || '' };
+  }
+
+  /** Case- and accent-insensitive form used to match card names. */
+  private static fold(value: string): string {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+
+  /**
+   * Cards whose name contains every word typed in the section's field.
+   * Selected cards always stay visible so an active filter is never hidden.
+   */
+  filterFacets(nodes: TreeNode[], section: string, selection: any[]): TreeNode[] {
+    const words = FiltersComponent.fold(this.facetQuery[section]).split(/\s+/).filter(w => !!w);
+    if (!words.length) return nodes || [];
+    return (nodes || []).filter(node => {
+      if (this.isFacetSelected(node, selection)) return true;
+      const name = FiltersComponent.fold(this.facetName(node));
+      return words.every(w => name.includes(w));
+    });
   }
 
   /** Shared trackBy for every facet card grid (topics, resource types, record-has). */
@@ -335,6 +382,14 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
   /** PrimeNG icon class for a "Record has" component, with a neutral fallback. */
   componentIcon(label: string): string {
     return FiltersComponent.COMPONENT_ICONS[FiltersComponent.iconKey(label)] || 'pi-tag';
+  }
+
+  /** Display name for a facet card (label is "Name-count"; split on the last hyphen). */
+  facetName(node: any): string {
+    if (!node || !node.label) return '';
+    const label = String(node.label);
+    const idx = label.lastIndexOf('-');
+    return idx > -1 ? label.slice(0, idx) : label;
   }
 
   /** Count badge value for a facet card (label is "Name-count"; split on the last hyphen). */
@@ -530,11 +585,21 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
         const parts = (rt.type as string).split(':');
         const label = _.startCase(parts.length > 1 ? parts[parts.length - 1] : parts[0]);
         return {
-          label: `${label}-${rt.count ?? 0}`,
+          label: `${RESOURCE_TYPE_LABELS[label] || label}-${rt.count ?? 0}`,
           data: label,
           key: label,
         };
       });
+
+    // Collections → collectionsWithCount (only NIST records belong to one)
+    const collections: any[] = Array.isArray(facets.collections) ? facets.collections : [];
+    this.collectionsWithCount = collections
+      .filter(c => c && typeof c.id === 'string' && c.id.trim())
+      .map(c => ({
+        label: `${(c.title || c.id).replace(/-/g, '\u2011')}-${c.count ?? 0}`,
+        data: c.id,
+        key: c.id,
+      }));
 
     // Components → componentsWithCount (only the three shown in the UI)
     const components: any[] = Array.isArray(facets.components) ? facets.components : [];
@@ -561,7 +626,12 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Keywords autocomplete
     const keywords: any[] = Array.isArray(facets.keywords) ? facets.keywords : [];
-    this.keywords = keywords.map(k => k.keyword).filter(k => !!k);
+    // Keyword values may hold several keywords separated by semicolons
+    this.keywords = _.uniq(
+      _.flatMap(keywords, k => (k && k.keyword ? String(k.keyword).split(';') : []))
+        .map(k => k.trim())
+        .filter(k => !!k)
+    );
   }
 
   private setFacetLoadingComplete() {
@@ -603,6 +673,20 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
       detail: this.status + " - " + this.exception,
     });
     this.searching = false;
+  }
+
+  /** How many filter values are selected, for the header badge. */
+  get activeFilterCount(): number {
+    const picked = (nodes: any[]) =>
+      (nodes || []).filter((n: any) => n && n.data && n.data !== "undefined").length;
+    return (
+      picked(this.selectedThemesNode) +
+      picked(this.selectedResourceTypeNode) +
+      picked(this.selectedComponentsNode) +
+      picked(this.selectedCollectionsNode) +
+      (this.selectedAuthor || []).length +
+      (this.selectedKeywords || []).length
+    );
   }
 
   /**
@@ -686,6 +770,15 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     lFilterString = this.removeEndingComma(lFilterString);
+
+    // Collections
+    const collectionIds = this.selectedCollectionsNode
+      .filter((n: any) => n && n.data && n.data !== "undefined")
+      .map((n: any) => n.data);
+    if (collectionIds.length) {
+      if (lFilterString != "") lFilterString += "&";
+      lFilterString += "isPartOf.@id=" + collectionIds.join(",");
+    }
 
     // Authors and contributors
     if (this.selectedAuthor.length > 0) {
@@ -786,6 +879,11 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
       this.selectedComponentsNode = compNodes;
       this.selectedComponents = compNodes.map(n => n.data);
     }
+    // Apply collections (isPartOf.@id); the ids are not tree children, so match directly
+    if(typeMap['isPartOf.@id']){
+      const ids = new Set(typeMap['isPartOf.@id']);
+      this.selectedCollectionsNode = this.collectionsWithCount.filter(n => ids.has(n.data));
+    }
     // Apply authors (contactPoint.fn)
     if(typeMap['contactPoint.fn']){
       // Direct value list; maintain selectedAuthor array used by filterResults()
@@ -806,6 +904,7 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedComponentsNode = [];
     this.selectedResourceType = [];
     this.selectedResourceTypeNode = [];
+    this.selectedCollectionsNode = [];
     this.selectedAuthor = [];
     this.selectedKeywords = [];
   }
@@ -980,6 +1079,7 @@ export class FiltersComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedComponentsNode = [];
     this.selectedResourceType = [];
     this.selectedResourceTypeNode = [];
+    this.selectedCollectionsNode = [];
     this.selectedAuthorDropdown = false;
 
     // Do not rebuild facet trees here. That caused transient state where counts / ordering changed

@@ -34,6 +34,10 @@ import { SDPQuery } from "../search-query/query";
 export class RealSearchService implements SearchService {
   private pageSize = new BehaviorSubject<number>(10); // Default to 10 items per page
   private lastSearchResponse$ = new BehaviorSubject<any>(null); // broadcast unified response
+  // /records parameter for the panel's topic selection. A backend that counts
+  // topics by their first level announces the matching filter ("FacetParams");
+  // without one the loose "topic.tag" is all there is.
+  private topicFilterParam = "topic.tag";
   private externalProducts = new BehaviorSubject<boolean>(false);
   private readonly externalPrefKey = "sdpExternalProducts";
   private productTypes = new BehaviorSubject<ProductTypeState>({
@@ -224,7 +228,12 @@ export class RealSearchService implements SearchService {
         parts.push("size=" + itemsPerPage);
       }
       const queryString = parts.join("&");
-      url = queryStringBase + queryString;
+      // Only /records announces FacetParams, so only its topic filter is renamed
+      url =
+        queryStringBase +
+        (filter && filter != "NoFilter"
+          ? queryString.replace(filter.trim(), this.toRecordsFilter(filter.trim()))
+          : queryString);
       // Include required fields
       const includeClause =
         "include=ediid,description,title,keyword,topic.tag,contactPoint,annotated," +
@@ -277,9 +286,16 @@ export class RealSearchService implements SearchService {
         const hasPatentsRequest = includePatents && !!patentsUrl;
         const records$ =
           includeData && url
-            ? this.http
-                .get(conf.RMMAPI + url)
-                .pipe(this.attachProgress("data", requestId))
+            ? this.http.get(conf.RMMAPI + url).pipe(
+                rxjsop.tap((resp: any) => {
+                  const announced = resp?.FacetParams?.topics;
+                  this.topicFilterParam =
+                    typeof announced === "string" && announced
+                      ? announced
+                      : "topic.tag";
+                }),
+                this.attachProgress("data", requestId)
+              )
             : includeData
             ? of(empty).pipe(
                 rxjsop.tap(() =>
@@ -429,6 +445,23 @@ export class RealSearchService implements SearchService {
         return throwError(err);
       })
     );
+  }
+
+  /**
+   * The panel's topic selection ("topic.tag=A,B") names first-level topics.
+   * Send it under the parameter the backend announced for them, so the
+   * result is the set the topic counts describe. Topics typed into the
+   * search box are not filters and keep matching loosely.
+   */
+  private toRecordsFilter(filter: string): string {
+    return filter
+      .split("&")
+      .map((segment) =>
+        segment.startsWith("topic.tag=")
+          ? this.topicFilterParam + segment.slice("topic.tag".length)
+          : segment
+      )
+      .join("&");
   }
 
   /**
@@ -594,6 +627,11 @@ export class RealSearchService implements SearchService {
 
   watchSearchResponse(): Observable<any> {
     return this.lastSearchResponse$.asObservable();
+  }
+
+  clearSearchResponse(): void {
+    if (this.lastSearchResponse$.getValue() !== null)
+      this.lastSearchResponse$.next(null);
   }
 
   /**

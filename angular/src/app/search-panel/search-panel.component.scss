@@ -239,10 +239,6 @@ body .p-highlight {
 }
 
 
-.autocompleteItem {
-  margin-top: 10px !important;
-}
-
 .search-input-group {
   width: min(1320px, 96vw);
   margin: 2rem auto 0;
@@ -276,6 +272,18 @@ body .p-highlight {
   gap: 0.75rem;
   flex-wrap: wrap;
   color: rgba(255, 255, 255, 0.85);
+}
+
+/* Results page: results start right under the Products line */
+.product-type-row--compact {
+  margin-bottom: 0;
+}
+
+.product-type-row > .product-type-tips {
+  flex: none;
+  width: auto;
+  margin: 0 0 0 auto;
+  padding: 0;
 }
 
 .product-type-label {
@@ -517,8 +525,8 @@ body .p-highlight {
 }
 
 
-.search-input-group .p-inputtext,
-.search-input-group .p-autocomplete-input {
+:host ::ng-deep .search-input-group .p-inputtext,
+:host ::ng-deep .search-input-group .p-autocomplete-input {
   background: transparent;
   border: none;
   box-shadow: none !important;
@@ -528,11 +536,12 @@ body .p-highlight {
   padding: 0.75rem 0.5rem 0.75rem 1.75rem;
 }
 
-.search-input-group .p-inputtext::placeholder {
+:host ::ng-deep .search-input-group .p-inputtext::placeholder {
   color: rgba(255, 255, 255, 0.6);
 }
 
-.search-input-group .p-inputtext:focus {
+:host ::ng-deep .search-input-group .p-inputtext:focus {
+  border: none;
   box-shadow: none;
 }
 
@@ -564,20 +573,9 @@ body .p-highlight {
   outline-offset: 2px;
 }
 
-.search-addon--info {
-  border-radius: 12px !important;
-  margin-right: 0.2rem;
-  border-left-color: rgba(255, 255, 255, 0.18) !important;
-}
-
 .search-addon:first-of-type {
   margin-left: 0.2rem;
   border-left-color: transparent !important;
-}
-
-.search-addon--info:hover,
-.search-addon--info:focus {
-  color: #b2e3ff;
 }
 
 :host ::ng-deep .search-input-group {
@@ -592,20 +590,7 @@ body .p-highlight {
   z-index: 1051 !important;
 }
 
-::ng-deep .p-autocomplete-items li {
-  margin-top: 3px !important;
-  margin-left: -30px !important;
-  padding-left: 3px;
-  color: white;
-}
 
-.search-addon--info:focus {
-  outline: 2px solid rgba(178, 227, 255, 0.55);
-}
-
-.search-addon--info i {
-  font-size: 1rem;
-}
 
 .external-toggle-addon {
   display: inline-flex;
@@ -780,18 +765,6 @@ body .p-highlight {
   background: #0f172a;
 }
 
-.examples-dialog ::ng-deep .p-dialog {
-  max-height: 85vh;
-  border: 1.5px solid #111111;
-  border-radius: 20px;
-  box-shadow: 0 24px 48px rgba(17, 24, 39, 0.18);
-}
-
-.examples-dialog ::ng-deep .p-dialog-content {
-  max-height: calc(85vh - 3.5rem);
-  overflow: auto;
-}
-
 @media (max-width: 768px) {
   .search-input-group {
     width: 100%;
@@ -802,163 +775,27 @@ body .p-highlight {
   .search-input-group .p-autocomplete-input {
     padding-left: 1.2rem;
   }
-
-  .examples-dialog ::ng-deep .p-dialog {
-    width: 96vw !important;
-    border-radius: 16px;
-  }
-
-  .examples-dialog ::ng-deep .p-dialog-header,
-  .examples-dialog ::ng-deep .p-dialog-content {
-    padding: 1rem 1.2rem;
-  }
-
-  .examples-dialog__hint {
-    font-size: 0.85rem;
-  }
-
-  .examples-dialog__table ::ng-deep tbody tr td {
-    font-size: 0.82rem;
-  }
 }
 
-.examples-dialog ::ng-deep .p-dialog-content {
-  padding: 0 2rem 2rem 2rem;
-}
-
-.examples-dialog__body {
+/* Sub-bar under the search input on the results page: tips link on the right */
+.search-subbar--compact {
   display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 1.25rem;
+  width: min(1320px, 96vw);
+  margin: 0.5rem auto 0;
+  padding: 0 0.4rem;
+  box-sizing: border-box;
 }
 
-.examples-dialog__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-}
-
-.examples-dialog__hint {
-  font-size: 0.95rem;
-  color: #374151;
-  line-height: 1.6;
-}
-
-.examples-dialog__table {
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1.5px solid #111111;
-  box-shadow: 0 18px 28px rgba(17, 17, 17, 0.12);
-}
-
-.examples-dialog ::ng-deep .p-dialog-header {
-  background: #ffffff;
-  color: #111111;
-  padding: 1.2rem 1.8rem;
-  border-top-left-radius: 20px;
-  border-top-right-radius: 20px;
-  border-bottom: 1px solid rgba(17, 17, 17, 0.08);
-}
-
-.examples-dialog ::ng-deep .p-dialog-header .p-dialog-title {
-  font-size: 1.35rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.examples-dialog ::ng-deep .p-dialog-content {
-  background: #ffffff;
-  color: #1b1b1b;
-  border-bottom-left-radius: 20px;
-  border-bottom-right-radius: 20px;
-}
-
-.examples-dialog ::ng-deep .p-dialog-header-icons .p-dialog-header-icon {
-  color: #1f2937;
-  cursor: pointer;
-}
-
-.examples-dialog__table ::ng-deep .p-datatable-thead > tr > th {
-  background: #f5f5f5;
-  color: #111111;
-  font-weight: 600;
-  font-size: 0.88rem;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid rgba(17, 17, 17, 0.12);
-}
-
-.examples-dialog__table ::ng-deep .p-datatable-tbody > tr > td {
-  border: none;
-}
-
-.examples-dialog__table ::ng-deep tbody tr {
-  background: #ffffff;
-}
-
-.examples-dialog__table ::ng-deep tbody tr:nth-child(even) {
-  background: #f8fafc;
-}
-
-.examples-dialog__table ::ng-deep tbody tr td {
-  font-size: 0.9rem;
-  line-height: 1.5;
-  color: #111111;
-  padding: 0.9rem 1rem;
-}
-
-.examples-dialog__table ::ng-deep tbody tr td a {
-  color: #111111;
-  background: #ffffff;
-  border: 1.5px solid #111111;
-  font-weight: 600;
-  padding: 0.33rem 0.95rem;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  position: relative;
-  text-decoration: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease,
-    background-color 0.15s ease, color 0.15s ease;
-  cursor: pointer;
-}
-
-.examples-dialog__table ::ng-deep tbody tr td a::before {
-  content: "→";
-  font-weight: 700;
-  color: #111111;
-  transition: color 0.15s ease;
-}
-
-.examples-dialog__table ::ng-deep tbody tr td a:hover {
-  background: #111111;
-  color: #ffffff;
-  transform: translateY(-1px);
-  box-shadow: 0 10px 22px rgba(17, 17, 17, 0.25);
-}
-
-.examples-dialog__table ::ng-deep tbody tr td a:hover::before {
-  color: #ffffff;
-}
-
-.examples-dialog__table ::ng-deep tbody tr td a:focus {
-  outline: 2px solid rgba(17, 17, 17, 0.65);
-  outline-offset: 2px;
-}
-
-.examples-dialog__table ::ng-deep tbody tr td a:focus::before {
-  color: #111111;
-}
-
-.examples-dialog__actions ::ng-deep .p-button {
-  border-radius: 999px;
-  padding: 0.55rem 1.4rem;
-}
-
-.examples-dialog__actions ::ng-deep .p-button-text {
-  color: #111111;
-  border: 1px solid #111111;
+/* In the compact sub-bar the tips host must shrink to its link instead of
+   taking its own full-width line. */
+.search-subbar--compact > sdp-search-tips {
+  flex: none;
+  width: auto;
+  margin: 0 0 0 auto;
+  padding: 0;
 }
 
 .help-wrapper {

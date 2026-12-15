@@ -116,6 +116,7 @@ export class ResultsComponent implements OnInit {
   isFilterZero: boolean = false;
   // Active filter tokens parsed from currentFilter for UI tag display when filter-zero state occurs
   activeFilterTags: { raw: string; label: string }[] = [];
+  private collectionTitles: { [id: string]: string } = {};
 
   constructor(
     @Inject(SEARCH_SERVICE) private searchService: SearchService,
@@ -238,6 +239,7 @@ export class ResultsComponent implements OnInit {
           );
         }
       });
+
     this.inited = true;
     // If fields were already ready before Inputs were set, start the initial search now.
     if (this.startupGuard && !this.initialSearchStarted && this.fieldsReady) {
@@ -339,17 +341,33 @@ export class ResultsComponent implements OnInit {
       if (
         changes.searchValue.currentValue != changes.searchValue.previousValue
       ) {
-        //When conduct a new search, clean up filters and error message
-        this.queryStringErrorMessage =
-          this.searchQueryService.validateQueryString(this.searchValue);
-        this.queryStringWarning = this.queryStringErrorMessage != "";
-
-        this.currentFilter = "NoFilter";
-        this.currentSortOrder = "annotated:desc";
-
-        this.searchSubscription = this.search(null, 1, this.itemsPerPage);
+        this.startNewSearch();
       }
     }
+  }
+
+  /**
+   * Search this.searchValue from scratch: default filter and sort, first page.
+   */
+  private startNewSearch() {
+    //When conduct a new search, clean up filters and error message
+    this.queryStringErrorMessage =
+      this.searchQueryService.validateQueryString(this.searchValue);
+    this.queryStringWarning = this.queryStringErrorMessage != "";
+
+    this.currentFilter = "NoFilter";
+    this.currentSortOrder = "annotated:desc";
+
+    this.searchSubscription = this.search(null, 1, this.itemsPerPage);
+  }
+
+  /** First and last record number on the current page (1-based) */
+  get rangeStart(): number {
+    return (Math.max(this.currentPage, 1) - 1) * this.itemsPerPage + 1;
+  }
+
+  get rangeEnd(): number {
+    return Math.min(Math.max(this.currentPage, 1) * this.itemsPerPage, this.totalItems);
   }
 
   /**
@@ -483,6 +501,7 @@ export class ResultsComponent implements OnInit {
         (searchResults) => {
           that.searchResults = searchResults.ResultData;
           that.totalItems = searchResults.ResultCount;
+          this.rememberCollectionTitles(searchResults);
           that.resultStatus = this.RESULT_STATUS.success;
           this.lastErrorDetail = "";
           that.searchService.setTotalItems(that.totalItems);
@@ -533,9 +552,10 @@ export class ResultsComponent implements OnInit {
         .split(",")
         .filter((v) => !!v)
         .map((v) => {
+          if (key === "isPartOf.@id") return this.collectionTitles[v] || v;
           // If token has no space but is CamelCase or PascalCase from our emitted patterns, expand with startCase
           if (/^[A-Za-z]+$/.test(v) && v.toLowerCase() !== v) {
-            return _.startCase(v); // DataPublication -> Data Publication
+            return v === "ScienceTheme" ? "Collection" : _.startCase(v); // DataPublication -> Data Publication
           }
           return v;
         });
@@ -593,6 +613,17 @@ export class ResultsComponent implements OnInit {
     if (normalized === "coderepository") return true;
     if (normalized.startsWith("patent")) return true;
     return normalized === "paper";
+  }
+
+  /**
+   * Collection ids -> titles from the response's facet counts, so active
+   * filter tags can name a collection instead of its id.
+   */
+  private rememberCollectionTitles(resp: any) {
+    const facets = resp?.Facets || {};
+    for (const c of facets.collections || []) {
+      if (c && c.id) this.collectionTitles[c.id] = c.title || c.id;
+    }
   }
 
   /** Remove a single filter segment and re-run search without full reset */
@@ -767,13 +798,37 @@ export class ResultsComponent implements OnInit {
     this.searchQueryService.setShowExamples(true);
   }
 
+  /** Icon for a record type label on the result card */
+  recordTypeIcon(type: string): string {
+    const icons: { [type: string]: string } = {
+      "Data Publication": "pi-file",
+      "Public Data Resource": "pi-database",
+      "SRD": "pi-verified",
+      "Collection": "pi-folder",
+      "Software Publication": "pi-code",
+      "Dataset": "pi-table",
+      "Code Repository": "pi-code",
+      "Paper": "pi-book",
+      "External": "pi-external-link",
+    };
+    if (/^patent/i.test(type || "")) return "pi-shield";
+    return icons[type] || "pi-tag";
+  }
+
+  /** Full name for abbreviated record types (shown as a tooltip) */
+  recordTypeTitle(type: string): string {
+    return type === "SRD" ? "Standard Reference Data" : type;
+  }
+
   // Function to clear the resultItem type
   clearResultItemType(type: string): string {
     // If there is a colon (e.g. "nrdp:DataPublication"), take the part after it;
     // otherwise use the whole string. In both cases apply camelCase expansion.
     const typeParts = type.split(":");
     const part = typeParts.length >= 2 ? typeParts[1] : typeParts[0];
-    return part.replace(/([a-z])([A-Z])/g, "$1 $2");
+    const result = part.replace(/([a-z])([A-Z])/g, "$1 $2");
+    // Science Theme records are the collection portals
+    return result === "Science Theme" ? "Collection" : result;
   }
 
   isPdrLink(link: string): boolean {
