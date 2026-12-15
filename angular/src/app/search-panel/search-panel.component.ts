@@ -8,6 +8,7 @@ import {
   ViewChild,
   ElementRef,
   Query,
+  HostListener,
 } from "@angular/core";
 import { SelectItem } from "primeng/api";
 import { DropdownModule } from "primeng/dropdown";
@@ -291,28 +292,112 @@ export class SearchPanelComponent implements OnInit, OnDestroy {
    */
   get aiInterpretation(): {
     label: string;
+    key: string;
     value: string;
     overridden: boolean;
     secondary: boolean;
+    ignored: boolean;
   }[] {
     const items = this.aiNlInfo?.interpretation;
     if (!Array.isArray(items)) return [];
     return items
       .filter((item) => item && item.label && item.value)
-      .map((item) => ({
-        label: String(item.label),
-        value: String(item.value),
-        overridden: item.overridden === true,
-        // "Also matching ..." entries only widen the search; they can wait behind "+N more"
-        secondary: /^also\b/i.test(String(item.label)),
-      }));
+      .map((item) => {
+        const label = String(item.label);
+        // Terms that matched nothing and were left out of the search
+        const ignored = /^ignored\b/i.test(label);
+        return {
+          label,
+          key: ignored ? "Ignored" : label,
+          value: String(item.value),
+          overridden: item.overridden === true,
+          // "Also matching ..." / "Also searched as" entries only widen the search; they can wait behind "+N more"
+          secondary: /^also\b/i.test(label),
+          ignored,
+        };
+      });
   }
 
-  /** The chips shown on the folded line: the main ones, at most SI_MAX_CHIPS. */
+  /** Tooltip explaining the hovered or focused chip, positioned under it. */
+  chipTip: { title: string; text: string; left: number; top: number } | null = null;
+
+  /**
+   * Plain-language explanation of what a chip did to the search. Known labels
+   * get a specific sentence; anything new from the backend gets a generic one.
+   */
+  chipHint(item: {
+    label: string;
+    value: string;
+    overridden: boolean;
+    secondary: boolean;
+    ignored: boolean;
+  }): string {
+    const v = `“${item.value}”`;
+    if (item.overridden)
+      return `You picked a filter that replaces ${v}, so your filter is used instead.`;
+    if (item.ignored)
+      return `No records matched ${v} together with the rest of your request, so SI left it out. The results come from your other terms; rephrase if ${v} is essential.`;
+    if (/^also searched as\b/i.test(item.label))
+      return `SI also looked for other names of the same thing (${item.value}), so records that use those names are included too.`;
+    if (item.secondary)
+      return `SI widened the search to also match ${v}, so closely related records are included.`;
+    const label = item.label.toLowerCase();
+    if (/topic/.test(label))
+      return `SI read your request as being about ${v}, so results are limited to records on that topic.`;
+    if (/keyword/.test(label))
+      return `Results must mention ${v} in their keywords or text.`;
+    if (/collection/.test(label))
+      return `Results are limited to records in the ${v} collection.`;
+    if (/author|contact|person|people/.test(label))
+      return `Results are limited to records by or about ${v}.`;
+    if (/type|kind|resource/.test(label))
+      return `Results are limited to this kind of resource: ${v}.`;
+    if (/publish|year|date|since|before|after|issued|modified/.test(label))
+      return `Results are limited to records dated ${item.value}.`;
+    if (/sort|order/.test(label))
+      return `Results are ordered ${item.value}.`;
+    return `SI turned part of your request into this condition (${item.label}: ${item.value}); results must match it.`;
+  }
+
+  /** Keep chip elements across change detection so hover and focus survive. */
+  trackChip = (_: number, item: { label: string; value: string }) =>
+    item.label + "\u0000" + item.value;
+
+  showChipTip(event: Event, item: any): void {
+    const el = event.currentTarget as HTMLElement;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const width = 300;
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    this.chipTip = {
+      title: item.ignored ? "Left out of the search" : item.label,
+      text: this.chipHint(item),
+      left,
+      top: rect.bottom + 8,
+    };
+  }
+
+  hideChipTip(): void {
+    this.chipTip = null;
+  }
+
+  @HostListener("window:scroll")
+  onWindowScrollHideTip(): void {
+    if (this.chipTip) this.chipTip = null;
+  }
+
+  /**
+   * The chips shown on the folded line: the main ones, at most SI_MAX_CHIPS,
+   * plus every ignored term, since those explain why the results look as they do.
+   */
   get aiPrimaryInterpretation() {
-    return this.aiInterpretation
-      .filter((item) => !item.secondary)
-      .slice(0, SearchPanelComponent.SI_MAX_CHIPS);
+    const items = this.aiInterpretation;
+    return [
+      ...items
+        .filter((item) => !item.secondary && !item.ignored)
+        .slice(0, SearchPanelComponent.SI_MAX_CHIPS),
+      ...items.filter((item) => item.ignored),
+    ];
   }
 
   get aiHiddenCount(): number {

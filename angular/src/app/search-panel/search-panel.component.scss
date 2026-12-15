@@ -502,6 +502,75 @@ body .p-highlight {
   color: rgba(255, 255, 255, 0.85);
 }
 
+.si-chip {
+  cursor: help;
+}
+
+.si-chip:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
+}
+
+/* Explanation shown under a hovered / focused chip */
+.si-chip-tip {
+  position: fixed;
+  z-index: 6000;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 300px;
+  padding: 10px 12px;
+  border: 1px solid #e3e6ec;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(5, 7, 12, 0.22);
+  color: rgba(5, 7, 12, 0.75);
+  font-size: 12.5px;
+  line-height: 18px;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  animation: si-fade-in 0.15s ease-out;
+}
+
+.si-chip-tip__title {
+  color: #05070c;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Term that matched nothing and was left out: dashed outline, muted */
+.si-chip--ignored {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+  outline: 1px dashed rgba(255, 255, 255, 0.35);
+  outline-offset: -1px;
+  cursor: help;
+}
+
+.si-chip--ignored .si-chip__key {
+  margin-right: 0;
+}
+
+.si-chip__icon {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.si-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* Open: every chip, wrapped onto as many lines as needed, values in full */
 .si-chips--open {
   flex: 0 1 auto;

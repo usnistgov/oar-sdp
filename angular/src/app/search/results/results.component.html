@@ -193,6 +193,34 @@
   </div>
 
   <div>
+    <!-- SI matched nothing: offer related terms that do have records -->
+    <div
+      class="si-suggestions"
+      *ngIf="suggestionGroups.length > 0 && resultStatus != RESULT_STATUS.userError && resultStatus != RESULT_STATUS.sysError"
+      role="region"
+      aria-label="Search suggestions"
+    >
+      <p class="si-suggestions__line" *ngFor="let group of suggestionGroups">
+        <i class="pi pi-search si-suggestions__icon" aria-hidden="true"></i>
+        <span *ngIf="group.replaces"
+          >No exact matches for <strong>{{ group.replaces }}</strong>.</span
+        >
+        <span class="si-suggestions__try">Try:</span>
+        <button
+          type="button"
+          class="si-suggestion"
+          *ngFor="let s of group.items"
+          [attr.aria-label]="
+            'Search for ' + s.term + ', ' + (s.count | number) + (s.count === 1 ? ' record' : ' records')
+          "
+          (click)="applySuggestion(group.replaces, s.term)"
+        >
+          {{ s.term }}
+          <span class="si-suggestion__count">{{ s.count | number }}</span>
+        </button>
+      </p>
+    </div>
+
     <!-- Top bar: how many records, the pager, and view options -->
     <div class="results-toolbar-host">
     <div

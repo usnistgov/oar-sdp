@@ -969,3 +969,78 @@ a .custom-black-button .p-button .p-button-icon {
   font-size: 12px;
   color: rgba(255, 255, 255, 0.75);
 }
+
+/* ===================== "Try instead" suggestions (SI matched nothing) ===================== */
+.si-suggestions {
+  margin: 4px 10px 12px 4px;
+  padding: 12px 16px;
+  border: 1px solid #e3e6ec;
+  border-radius: 14px;
+  background: #f6f7f9;
+}
+
+.si-suggestions__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #05070c;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.si-suggestions__line + .si-suggestions__line {
+  margin-top: 8px;
+}
+
+.si-suggestions__icon {
+  font-size: 14px;
+  color: #05070c;
+}
+
+.si-suggestions__try {
+  color: rgba(5, 7, 12, 0.6);
+}
+
+.si-suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid #05070c;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #05070c;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.si-suggestion__count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background: #eef0f4;
+  color: #05070c;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.si-suggestion:hover {
+  background: #05070c;
+  color: #ffffff;
+}
+
+.si-suggestion:hover .si-suggestion__count {
+  background: #ffffff;
+}
+
+.si-suggestion:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #05070c;
+}

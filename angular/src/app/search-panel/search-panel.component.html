@@ -179,16 +179,34 @@
                   class="si-chip"
                   [class.si-chip--overridden]="item.overridden"
                   [class.si-chip--secondary]="item.secondary"
-                  [attr.title]="
-                    item.overridden
-                      ? 'Replaced by the filter you selected'
-                      : item.label + ': ' + item.value
-                  "
-                  *ngFor="let item of siChipsOpen ? aiInterpretation : aiPrimaryInterpretation"
-                  ><span class="si-chip__key">{{ item.label }}</span
-                  >{{ item.value }}</span
+                  [class.si-chip--ignored]="item.ignored"
+                  tabindex="0"
+                  *ngFor="let item of siChipsOpen ? aiInterpretation : aiPrimaryInterpretation; trackBy: trackChip"
+                  (mouseenter)="showChipTip($event, item)"
+                  (focus)="showChipTip($event, item)"
+                  (mouseleave)="hideChipTip()"
+                  (blur)="hideChipTip()"
+                  (keydown.escape)="hideChipTip()"
+                  ><i
+                    *ngIf="item.ignored"
+                    class="pi pi-info-circle si-chip__icon"
+                    aria-hidden="true"
+                  ></i
+                  ><span class="si-chip__key">{{ item.key }}</span
+                  >{{ item.value
+                  }}<span class="si-sr-only">. {{ chipHint(item) }}</span></span
                 >
               </span>
+              <!-- One shared tooltip, fixed-positioned so the folded chip line can't clip it -->
+              <span
+                class="si-chip-tip"
+                *ngIf="chipTip"
+                aria-hidden="true"
+                [style.left.px]="chipTip.left"
+                [style.top.px]="chipTip.top"
+                ><span class="si-chip-tip__title">{{ chipTip.title }}</span
+                >{{ chipTip.text }}</span
+              >
               <button
                 type="button"
                 class="si-more"

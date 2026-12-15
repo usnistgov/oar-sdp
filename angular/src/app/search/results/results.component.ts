@@ -89,6 +89,10 @@ export class ResultsComponent implements OnInit {
   };
   private pageSizeSubscription: Subscription = new Subscription();
   private rerunSubscription: Subscription = new Subscription();
+  private nlInfoSubscription: Subscription = new Subscription();
+  // "Try instead" terms for an SI search whose words matched nothing, one group per replaced word
+  suggestionGroups: { replaces: string; items: { term: string; count: number }[] }[] = [];
+  private static readonly MAX_SUGGESTIONS = 3;
 
   @Input() searchValue: string;
   @Input() searchTaxonomyKey: string;
@@ -235,6 +239,12 @@ export class ResultsComponent implements OnInit {
       });
 
     // Enter / search icon for the search already on screen (e.g. after switching SI mode)
+    this.nlInfoSubscription = this.searchService
+      .watchNlSearchInfo()
+      .subscribe((info) => {
+        this.suggestionGroups = ResultsComponent.groupSuggestions(info);
+      });
+
     this.rerunSubscription = this.searchService
       .watchSearchRerun()
       .subscribe(() => {
@@ -269,6 +279,57 @@ export class ResultsComponent implements OnInit {
     if (this.searchSubscription) this.searchSubscription.unsubscribe();
     if (this.pageSizeSubscription) this.pageSizeSubscription.unsubscribe();
     if (this.rerunSubscription) this.rerunSubscription.unsubscribe();
+    if (this.nlInfoSubscription) this.nlInfoSubscription.unsubscribe();
+  }
+
+  /**
+   * Suggestions only come with an SI search that matched nothing and fell back
+   * to keyword results: at most MAX_SUGGESTIONS, in the order received,
+   * grouped by the word they replace.
+   */
+  static groupSuggestions(
+    info: any
+  ): { replaces: string; items: { term: string; count: number }[] }[] {
+    if (!info || info.fallback !== "no_results" || !Array.isArray(info.suggestions))
+      return [];
+    const groups: { replaces: string; items: { term: string; count: number }[] }[] = [];
+    info.suggestions
+      .filter((s: any) => s && typeof s.term === "string" && s.term.trim())
+      .slice(0, ResultsComponent.MAX_SUGGESTIONS)
+      .forEach((s: any) => {
+        const replaces = typeof s.replaces === "string" ? s.replaces : "";
+        let group = groups.find((g) => g.replaces === replaces);
+        if (!group) groups.push((group = { replaces, items: [] }));
+        group.items.push({
+          term: s.term.trim(),
+          count: typeof s.count === "number" ? s.count : 0,
+        });
+      });
+    return groups;
+  }
+
+  /**
+   * The sentence to search for a suggestion: the user's own words with the
+   * unmatched one swapped for the suggested term, or the term alone when the
+   * replaced word is not in the query as typed.
+   */
+  static suggestedQuery(query: string, replaces: string, term: string): string {
+    const original = query || "";
+    if (replaces && original.toLowerCase().includes(replaces.toLowerCase())) {
+      const pattern = new RegExp(_.escapeRegExp(replaces), "gi");
+      return original.replace(pattern, () => term);
+    }
+    return term;
+  }
+
+  /** Run a new SI search for a suggested term; filters and paging start over. */
+  applySuggestion(replaces: string, term: string) {
+    const next = ResultsComponent.suggestedQuery(this.searchValue, replaces, term);
+    this.suggestionGroups = [];
+    this.searchService.setFilterString("NoFilter");
+    this.searchService.setCurrentPage(1);
+    this.searchQueryService.setAiMode(true);
+    this.searchService.search(next);
   }
 
   /**

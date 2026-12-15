@@ -127,6 +127,42 @@ describe("SearchPanelComponent", () => {
         expect(row().querySelector(".si-chip").textContent).toContain("gallium");
       });
 
+      it("keeps ignored terms on the folded line, marked as left out", () => {
+        show({
+          fallback: null,
+          interpretation: [
+            { label: "Topic", value: "hybrid bonding" },
+            { label: "Topic", value: "copper" },
+            { label: "Keyword", value: "wafer" },
+            { label: "Topic", value: "packaging" },
+            { label: "Also searched as", value: "Cu" },
+            { label: "Ignored (no matching records)", value: "subatomic" },
+          ],
+        });
+        const ignored = row().querySelector(".si-chip--ignored");
+        expect(ignored.querySelector(".si-chip__key").textContent.trim()).toBe("Ignored");
+        expect(ignored.textContent).toContain("subatomic");
+        expect(row().querySelector(".si-more").textContent).toContain("+2 more");
+
+        // Hover and keyboard focus explain why the term was dropped
+        ignored.dispatchEvent(new Event("mouseenter"));
+        fixture.detectChanges();
+        const tip = () => fixture.nativeElement.querySelector(".si-chip-tip");
+        expect(tip().textContent).toContain("Left out of the search");
+        expect(tip().textContent).toContain("No records matched “subatomic” together with the rest of your request");
+        ignored.dispatchEvent(new Event("mouseleave"));
+        fixture.detectChanges();
+        expect(tip()).toBeNull();
+
+        // Screen readers get the same explanation inside the chip
+        expect(ignored.querySelector(".si-sr-only").textContent).toContain("so SI left it out");
+        const topic = row().querySelector(".si-chip");
+        expect(topic.getAttribute("tabindex")).toBe("0");
+        topic.dispatchEvent(new Event("focus"));
+        fixture.detectChanges();
+        expect(tip().textContent).toContain("limited to records on that topic");
+      });
+
       it("folds 'Also matching' entries behind +N more and opens them on click", () => {
         show({
           fallback: null,
@@ -138,7 +174,9 @@ describe("SearchPanelComponent", () => {
           ],
         });
         const chips = () =>
-          Array.from(row().querySelectorAll(".si-chip")).map((c: any) => c.textContent.trim());
+          Array.from(row().querySelectorAll(".si-chip")).map(
+            (c: any) => c.querySelector(".si-chip__key").textContent + c.childNodes[c.childNodes.length - 2].textContent
+          );
         expect(chips()).toEqual(["CollectionCHIPS METIS Data", "Topicadvanced packaging"]);
         const more = row().querySelector(".si-more");
         expect(more.textContent).toContain("+2 more");
